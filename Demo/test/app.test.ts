@@ -4,7 +4,7 @@ import app from "../src/app";
 import { OWNER_PROMPT, VISITOR_PROMPT } from "../src/agent/prompt";
 import { createSkillTools, type SkillHubCaller } from "../src/skills/tools";
 import { CONSULTATION_ONBOARDING_SKILL, CONSULTATION_ONBOARDING_SLUG } from "../src/skills/builtins";
-import { notifyOwnerOfBooking, notifyOwnerOfHandoff, sendBookingCancellation, sendBookingConfirmation, sendWorkspaceInvitation } from "../src/notifications/email";
+import { notifyOwnerOfBooking, notifyOwnerOfHandoff, sendBookingCancellation, sendBookingConfirmation, sendWorkspaceInvitation } from "../src/platform/email";
 import { bookingIcs } from "../src/calendar/ics";
 import { createOwnerTools } from "../src/agent/tools";
 import { createScheduleTools } from "../src/agent/scheduling";
@@ -12,7 +12,7 @@ import { cancelSlot, createSlot } from "../src/data/calendar";
 import { deleteWorkspaceRecord } from "../src/data/leads";
 import { listAdminWorkspaces } from "../src/data/workspaces";
 import { messageText, PORTFOLIO_MODEL } from "../src/agent/harness";
-import { renderDynamicBlog } from "../src/blog/runtime";
+import { renderDynamicBlog } from "../src/platform/dynamic-blog-runtime";
 
 describe("API boundaries", () => {
   it("protects admin APIs when Cloudflare Access identity is absent", async () => {
@@ -24,6 +24,23 @@ describe("API boundaries", () => {
     const response = await app.request("http://localhost/api/admin/me", {}, {} as Env);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ email: "local-development" });
+  });
+
+  it("accepts only the two Access-authorized admin identities", async () => {
+    for (const email of ["oskar@cloudflare.com", "oskarmansanqu@icloud.com"]) {
+      const response = await app.request("https://portfolio.example.com/api/admin/me", { headers: { "Cf-Access-Authenticated-User-Email": email } }, {} as Env);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ email });
+    }
+    const rejected = await app.request("https://portfolio.example.com/api/admin/me", { headers: { "Cf-Access-Authenticated-User-Email": "other@example.com" } }, {} as Env);
+    expect(rejected.status).toBe(401);
+  });
+
+  it("does not reflect untrusted credentialed CORS origins", async () => {
+    const rejected = await app.request("https://portfolio.example.com/api/missing", { headers: { Origin: "https://attacker.example" } }, {} as Env);
+    expect(rejected.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    const accepted = await app.request("https://portfolio.example.com/api/missing", { headers: { Origin: "https://portfolio.example.com" } }, {} as Env);
+    expect(accepted.headers.get("Access-Control-Allow-Origin")).toBe("https://portfolio.example.com");
   });
 
   it("rejects persistent messages without an explicit recipient", async () => {

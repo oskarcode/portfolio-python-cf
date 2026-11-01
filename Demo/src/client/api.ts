@@ -1,6 +1,6 @@
 // Application ownership: Typed browser HTTP client for public and Access-protected APIs.
 import type { AdminWorkspaceSummary, BlogPost, CalendarBooking, CalendarSlot, ChatMessage, Lead, SiteSection, WorkspaceCapabilities, WorkspaceSnapshot } from "../shared/types";
-import type { ComputerFileEntry, SaveSkillInput, SkillRecord, SkillSummary } from "../skills/types";
+import type { ComputerFileEntry, SaveSkillInput, SkillRecord, SkillSummary } from "../shared/skills";
 
 /**
  * Input:

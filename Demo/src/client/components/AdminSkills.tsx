@@ -1,7 +1,7 @@
 // Application ownership: Access-protected skill editor, Computer explorer, and command tester.
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api";
-import type { ComputerFileEntry, SkillAudience, SkillRecord, SkillSummary } from "../../skills/types";
+import type { ComputerFileEntry, SkillAudience, SkillRecord, SkillSummary } from "../../shared/skills";
 
 const blank = (): SkillRecord => ({ slug: "", name: "", description: "", audience: "both", enabled: true, markdown: "# Instructions\n\nDescribe when and how the agent should use this skill.", files: [], updatedAt: "", updatedBy: "" });
 

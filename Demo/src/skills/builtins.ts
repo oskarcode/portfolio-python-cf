@@ -1,4 +1,4 @@
-import type { SaveSkillInput } from "./types";
+import type { SaveSkillInput } from "../shared/skills";
 
 export const CONSULTATION_ONBOARDING_SLUG = "consultation-onboarding";
 

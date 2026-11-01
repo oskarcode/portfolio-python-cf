@@ -8,7 +8,7 @@ import fileModules from "@cloudflare/computer/shell/file";
 import htmlToMarkdownModules from "@cloudflare/computer/shell/html-to-markdown";
 import javascriptModules from "@cloudflare/computer/shell/js-exec";
 import jqModules from "@cloudflare/computer/shell/jq";
-import type { ComputerFileEntry, SaveSkillInput, SkillAudience, SkillRecord, SkillSummary } from "./types";
+import type { ComputerFileEntry, SaveSkillInput, SkillAudience, SkillRecord, SkillSummary } from "../shared/skills";
 import { CONSULTATION_ONBOARDING_SKILL, CONSULTATION_ONBOARDING_SLUG } from "./builtins";
 
 const SKILLS_DIRECTORY = "/workspace/skills";

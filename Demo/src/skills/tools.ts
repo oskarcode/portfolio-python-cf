@@ -1,7 +1,7 @@
 // Application ownership: Model-callable tool registrations and deterministic permissions.
 import { Type } from "@earendil-works/pi-ai";
 import type { ToolRegistration } from "@earendil-works/pi-durable";
-import type { SaveSkillInput, SkillRecord, SkillSummary } from "./types";
+import type { SaveSkillInput, SkillRecord, SkillSummary } from "../shared/skills";
 
 type Audience = "visitor" | "content";
 export interface SkillHubCaller {

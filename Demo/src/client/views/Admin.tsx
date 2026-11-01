@@ -2,7 +2,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api";
 import type { AdminWorkspaceSummary, WorkspaceCapabilities, WorkspaceMessage, WorkspaceParticipant } from "../../shared/types";
-import type { SkillSummary } from "../../skills/types";
+import type { SkillSummary } from "../../shared/skills";
 import { AdminSkills } from "../components/AdminSkills";
 import { AdminCalendar } from "../components/AdminCalendar";
 import { ChatResponse } from "../components/ChatResponse";

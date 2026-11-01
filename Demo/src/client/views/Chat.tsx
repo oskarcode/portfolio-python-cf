@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { CalendarSlot, ChatMessage, WorkspaceMessage, WorkspaceParticipant } from "../../shared/types";
 import { ChatResponse, responseActions } from "../components/ChatResponse";
+import { useWorkspacePolling } from "../features/chat/useWorkspacePolling";
 
 type DisplayMessage = ChatMessage & {
   sender?: WorkspaceMessage["sender"];
@@ -64,22 +65,15 @@ export function Chat() {
   // This ref changes synchronously so workspace polling cannot erase an in-progress booking prompt.
   const bookingFlowRef = useRef<BookingFlow | null>(null);
 
+  const workspaceSnapshot = useWorkspacePolling(workspaceId);
   useEffect(() => { bookingFlowRef.current = bookingFlow; }, [bookingFlow]);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
   useEffect(() => {
-    if (!workspaceId) return;
-    let active = true;
-    const refresh = () => api.workspaceHistory(workspaceId).then((data) => {
-      if (active) {
-        if (!bookingFlowRef.current) setMessages(data.messages.length ? data.messages.map(displayWorkspace) : [{ role: "assistant", sender: "agent", senderName: "Portfolio Agent", content: "Welcome to your private workspace with Oskar. You can message Oskar directly or ask the agent for help using the tools and skills Oskar has approved here." }]);
-        setBookingProfile(data.bookingProfile ?? null);
-        setParticipants(data.participants);
-      }
-    }).catch(() => undefined);
-    void refresh();
-    const timer = window.setInterval(refresh, 5_000);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [workspaceId]);
+    if (!workspaceSnapshot) return;
+    if (!bookingFlowRef.current) setMessages(workspaceSnapshot.messages.length ? workspaceSnapshot.messages.map(displayWorkspace) : [{ role: "assistant", sender: "agent", senderName: "Portfolio Agent", content: "Welcome to your private workspace with Oskar. You can message Oskar directly or ask the agent for help using the tools and skills Oskar has approved here." }]);
+    setBookingProfile(workspaceSnapshot.bookingProfile ?? null);
+    setParticipants(workspaceSnapshot.participants);
+  }, [workspaceSnapshot]);
 
   /**
    * Input:
