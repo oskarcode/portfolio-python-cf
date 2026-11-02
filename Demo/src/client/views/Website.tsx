@@ -25,7 +25,7 @@ type ModuleId = "chat" | "profile" | "expertise" | "work" | "experience" | "teac
 type ExpertiseId = "cloud" | "cybersecurity" | "infrastructure" | "networking" | "agentic-ai" | "agent-harness" | "technical-teaching" | "b2b-technical-sales";
 
 type ContentBlock =
-  | { type: "chat-guide" }
+  | { type: "chat-guide"; expertise: ExpertiseArea[]; projects: Item[]; posts: BlogPost[] }
   | { type: "profile"; achievements: string[]; education: Item[] }
   | { type: "expertise"; areas: ExpertiseArea[] }
   | { type: "projects"; projects: Item[] }
@@ -55,16 +55,6 @@ type ExpertiseArea = {
 };
 
 const MODULE_ORDER: ModuleId[] = ["chat", "profile", "expertise", "work", "experience", "teaching", "writing", "consulting", "contact"];
-const CHAT_STARTERS = [
-  { label: "Profile", prompt: "Give me a quick overview of Oskar’s profile.", href: "/#profile" },
-  { label: "Main expertise", prompt: "What are Oskar’s main areas of expertise?", href: "/#expertise" },
-  { label: "Selected work", prompt: "Summarize Oskar’s selected technical work and recommend the most relevant project.", href: "/#work" },
-  { label: "Experience", prompt: "Summarize Oskar’s professional experience and career progression.", href: "/#experience" },
-  { label: "Teaching", prompt: "Tell me about Oskar’s graduate cloud computing course.", href: "/#teaching" },
-  { label: "Writing", prompt: "Recommend a technical article from Oskar’s blog.", href: "/#writing" },
-  { label: "Consulting", prompt: "How can Oskar help through consulting?", href: "/#consulting" },
-  { label: "Contact", prompt: "I want to add Oskar and start a persistent conversation.", href: "/#contact" },
-];
 const chatHref = (prompt: string) => `/chat?prompt=${encodeURIComponent(prompt)}`;
 const CHAT_PROMPTS = {
   start: "Help me explore Oskar’s portfolio and find the most relevant place to start.",
@@ -110,14 +100,14 @@ function buildModules(sections: SiteSection[], posts: BlogPost[]): Record<Module
   return {
     chat: {
       id: "chat", file: "chat.ts", path: "src/chat.ts", language: "ts", kicker: "START HERE",
-      title: "Start with the portfolio chat",
-      summary: "Ask about Oskar’s profile, expertise, projects, teaching, writing, or consulting. Stay anonymous for quick research, or explicitly create a persistent workspace when you want Oskar involved.",
+      title: "Cloud, security, and AI systems—connected to real customer outcomes.",
+      summary: "I’m a Senior Customer Engineer at Cloudflare with experience across AWS, Alibaba Cloud, Tencent Cloud, and global enterprise engagements. Explore the evidence directly or ask the portfolio to find what matters to you.",
       code: `export const portfolioChat = {
   anonymous: { stored: false, access: ["public portfolio", "published writing"] },
   persistent: { consent: true, participants: ["you", "Oskar", "workspace agent"] },
   tools: "workspace-scoped only",
 };`,
-      blocks: [{ type: "chat-guide" }],
+      blocks: [{ type: "chat-guide", expertise, projects: projects.slice(0, 3), posts: posts.slice(0, 3) }],
     },
     profile: {
       id: "profile", file: "profile.ts", path: "src/profile.ts", language: "ts", kicker: "CANONICAL PROFILE",
@@ -244,9 +234,14 @@ function FileIcon() {
 }
 
 /** A single src tree keeps every portfolio section visible and purposeful. */
+const MODULE_LABELS: Record<ModuleId, string> = {
+  chat: "Start here", profile: "Profile", expertise: "Main expertise", work: "Selected work",
+  experience: "Experience", teaching: "Teaching", writing: "Writing", consulting: "Consulting", contact: "Contact",
+};
+
 function Explorer({ modules, active, srcOpen, onToggle, onOpen }: { modules: Record<ModuleId, PortfolioModule>; active: ModuleId; srcOpen: boolean; onToggle: () => void; onOpen: (id: ModuleId) => void }) {
-  const file = (id: ModuleId) => <button type="button" className={active === id ? "active" : ""} onClick={() => onOpen(id)} aria-current={active === id ? "page" : undefined} key={id}><FileIcon/><span>{modules[id].file}</span></button>;
-  return <div className="cp-tree"><button type="button" className="cp-folder cp-src-root" onClick={onToggle} aria-expanded={srcOpen}><span>{srcOpen ? "⌄" : "›"}</span><strong>src</strong><small>{MODULE_ORDER.length}</small></button>{srcOpen && <div className="cp-src">{MODULE_ORDER.map(file)}</div>}</div>;
+  const file = (id: ModuleId) => <button type="button" className={active === id ? "active" : ""} onClick={() => onOpen(id)} aria-current={active === id ? "page" : undefined} key={id}><FileIcon/><span><strong>{MODULE_LABELS[id]}</strong><small>{modules[id].file}</small></span></button>;
+  return <div className="cp-tree"><button type="button" className="cp-folder cp-src-root" onClick={onToggle} aria-expanded={srcOpen}><span>{srcOpen ? "⌄" : "›"}</span><strong>Portfolio</strong><small>{MODULE_ORDER.length}</small></button>{srcOpen && <div className="cp-src">{MODULE_ORDER.map(file)}</div>}</div>;
 }
 
 function ExpertiseBlock({ areas }: { areas: ExpertiseArea[] }) {
@@ -255,7 +250,14 @@ function ExpertiseBlock({ areas }: { areas: ExpertiseArea[] }) {
 
 function BlockRenderer({ block }: { block: ContentBlock }) {
   switch (block.type) {
-    case "chat-guide": return <div className="cp-chat-guide"><section className="cp-chat-can"><span>WHAT IT CAN DO</span><h2>A guide to the public portfolio</h2><div><article><strong>Find the right context</strong><p>Ask about Oskar’s profile, main expertise, professional experience, projects, teaching, consulting, or published articles.</p></article><article><strong>Compare and recommend</strong><p>Describe what you need and the agent can connect it to relevant experience, work, writing, or a practical next step.</p></article><article><strong>Bring Oskar in</strong><p>When you explicitly choose Add Oskar, the chat asks for consent and creates a private, persistent collaboration workspace.</p></article></div></section><section className="cp-chat-modes"><span>CHOOSE A MODE</span><h2>Anonymous first. Persistent only by choice.</h2><div><article><header><b>01</b><strong>Anonymous chat</strong><small>Default</small></header><p>Use it immediately without an account. The model receives the published portfolio and article catalog as context.</p><ul><li>Conversation stays in this browser page</li><li>Nothing is saved as a visitor workspace</li><li>It disappears when you refresh or leave</li><li>It cannot message Oskar directly</li><li>No private data, arbitrary commands, or ambient tools</li></ul></article><article><header><b>02</b><strong>Persistent workspace</strong><small>Explicit consent</small></header><p>Choose Add Oskar, provide your contact details and intent, and consent to import the current transcript.</p><ul><li>Transcript is stored in a Pi Durable workspace</li><li>Return through the private, opaque workspace URL</li><li>Choose Message Oskar for direct human delivery</li><li>Choose Ask the agent for an immediate model response</li><li>Tools and skills work only when Oskar attaches them to this workspace</li></ul></article></div></section><section className="cp-chat-calendar"><span>BOOK THROUGH CHAT</span><div><div><h2>Check live consulting availability</h2><p>Ask to book, complete the short consent form to create your private workspace, then choose an available time by number.</p><small>Your verified workspace details are reused for the booking. Confirmation appears in chat and arrives by email, with a calendar download and 24-hour reminder. Cloudflare Email Service also notifies Oskar.</small></div><a href={chatHref(CHAT_PROMPTS.booking)}>Check availability in chat →</a></div></section><section className="cp-chat-steps"><span>QUICK START</span><h2>Four steps</h2><ol><li><b>1</b><div><strong>Open the chat</strong><p>No sign-in is required for anonymous questions.</p></div></li><li><b>2</b><div><strong>Pick a starter or write your own question</strong><p>Share enough context for a useful, grounded answer.</p></div></li><li><b>3</b><div><strong>Stay anonymous or add Oskar</strong><p>Persistence begins only after you choose it and provide consent.</p></div></li><li><b>4</b><div><strong>Keep the private link</strong><p>In a workspace, select Oskar or the agent before each message. Anyone with the link can access the conversation, so treat it as private.</p></div></li></ol></section><section className="cp-chat-starters"><span>EXPLORE THROUGH CHAT</span><h2>Ask for a summary or open the source section</h2><div>{CHAT_STARTERS.map((item) => <article key={item.label}><a href={chatHref(item.prompt)}><small>{item.label}</small><span>{item.prompt}</span><b>Ask →</b></a><a className="cp-starter-section" href={item.href}>Open {item.label.toLowerCase()} →</a></article>)}</div></section><div className="cp-chat-actions"><a href={chatHref(CHAT_PROMPTS.start)}>Explore through chat</a><a className="calendar" href={chatHref(CHAT_PROMPTS.booking)}>Book through chat</a><small>No account · clears on refresh · persistence requires consent</small></div></div>;
+    case "chat-guide": return <div className="cp-home">
+      <section className="cp-proof" aria-label="Professional highlights"><div><strong>9+ years</strong><span>Cloud and customer engineering</span></div><div><strong>Top 10%</strong><span>Enterprise performer</span></div><div><strong>AI Wizard</strong><span>Cloudflare recognition</span></div><div><strong>Global</strong><span>APAC · EMEA · North America</span></div></section>
+      <section className="cp-home-section cp-paths"><header><span>FIND WHAT YOU NEED</span><h2>Choose the shortest path.</h2><p>Start with your goal. Every path leads to the supporting experience, work, or next action.</p></header><div><a href="/#expertise"><small>01 · Evaluate fit</small><strong>Explore main expertise</strong><p>Cloud, cybersecurity, infrastructure, networking, agentic AI, teaching, and technical sales.</p><b>View expertise →</b></a><a href="/#work"><small>02 · See evidence</small><strong>Review technical work</strong><p>Working systems presented through the problem, architecture, and demonstrated outcome.</p><b>View selected work →</b></a><a href="/#writing"><small>03 · Learn</small><strong>Read and explore</strong><p>Practical writing, graduate teaching, and explanations built from hands-on implementation.</p><b>Explore writing →</b></a><a href="/#consulting"><small>04 · Work together</small><strong>Discuss your challenge</strong><p>Technical discovery, consulting, training, career development, and global expansion.</p><b>View consulting →</b></a></div></section>
+      <section className="cp-home-section cp-home-expertise"><header><span>MAIN EXPERTISE</span><h2>Engineering depth with customer context.</h2><a href="/#expertise">View all expertise →</a></header><div>{block.expertise.map((area) => <a href="/#expertise" key={area.id}><strong>{area.title}</strong><p>{area.summary}</p><small>{area.evidence.slice(0, 3).join(" · ")}</small></a>)}</div></section>
+      {block.projects.length > 0 && <section className="cp-home-section cp-home-work"><header><span>SELECTED EVIDENCE</span><h2>Systems I’ve built and explained.</h2><a href="/#work">View all work →</a></header><div>{block.projects.map((project, index) => <a href={project.url ?? "/#work"} target={project.url ? "_blank" : undefined} rel={project.url ? "noreferrer" : undefined} key={project.id ?? project.title}><small>{String(index + 1).padStart(2, "0")}</small><strong>{project.title}</strong><p>{project.summary}</p><span>{project.tags?.slice(0, 4).join(" · ")}</span></a>)}</div></section>}
+      {block.posts.length > 0 && <section className="cp-home-section cp-home-writing"><header><span>LATEST WRITING</span><h2>Notes from building and learning.</h2><a href="/blog">View all writing →</a></header><div>{block.posts.map((post) => <a href={`/blog/${post.slug}`} key={post.id}><small>{post.tags.slice(0, 2).join(" · ")}</small><strong>{post.title}</strong><p>{post.excerpt}</p><b>Read article →</b></a>)}</div></section>}
+      <section className="cp-home-chat"><div><span>ASK THE PORTFOLIO</span><h2>Not sure where to start?</h2><p>Describe what you need and the portfolio agent will connect it to the most relevant expertise, work, or article. Anonymous chat clears on refresh; persistence starts only with your consent.</p></div><div><a href={chatHref(CHAT_PROMPTS.start)}>Ask the portfolio →</a><a className="secondary" href={chatHref(CHAT_PROMPTS.booking)}>Book a consultation</a></div></section>
+    </div>;
     case "profile": return <div className="cp-profile"><section><h2>Professional achievements</h2>{block.achievements.map((item) => <p key={item}>✓ {item}</p>)}</section><section><h2>Education</h2>{block.education.map((item) => <div key={item.title}><strong>{item.title}</strong><span>{item.company ?? item.institution}</span><small>{item.period}</small></div>)}</section></div>;
     case "expertise": return <ExpertiseBlock areas={block.areas}/>;
     case "projects": return <div className="cp-projects">{block.projects.map((project, index) => <a href={project.url} target="_blank" rel="noreferrer" key={project.id ?? project.title}><header><span>{String(index + 1).padStart(2, "0")}</span><b>↗</b></header><h2>{project.title}</h2><p>{project.summary}</p><div>{project.tags?.map((tag) => <span key={tag}>{tag}</span>)}</div></a>)}</div>;
@@ -268,7 +270,7 @@ function BlockRenderer({ block }: { block: ContentBlock }) {
 }
 
 function ModuleDocument({ module }: { module: PortfolioModule }) {
-  return <article className="cp-document"><span className="cp-kicker">{module.kicker}</span><h1>{module.title}</h1><p className="cp-lead">{module.summary}</p><CodeBlock code={module.code}/>{module.blocks.map((block, index) => <BlockRenderer block={block} key={`${block.type}-${index}`}/>)}</article>;
+  return <article className={`cp-document ${module.id === "chat" ? "cp-home-document" : ""}`}><span className="cp-kicker">{module.kicker}</span><h1>{module.title}</h1><p className="cp-lead">{module.summary}</p>{module.blocks.map((block, index) => <BlockRenderer block={block} key={`${block.type}-${index}`}/>)}{module.id !== "chat" && <details className="cp-source-context"><summary>View TypeScript context</summary><CodeBlock code={module.code}/></details>}</article>;
 }
 
 function CommandPalette({ modules, onClose, onOpen }: { modules: Record<ModuleId, PortfolioModule>; onClose: () => void; onOpen: (id: ModuleId) => void }) {
@@ -296,7 +298,7 @@ export function Website() {
   }, []);
 
   useEffect(() => {
-    const sync = () => { const hash = window.location.hash.slice(1); const value = hash === "focus" ? "expertise" : hash; if (isModuleId(value)) setActiveId(value); };
+    const sync = () => { const hash = window.location.hash.slice(1); const value = hash === "focus" ? "expertise" : hash; setActiveId(isModuleId(value) ? value : "chat"); };
     const keyboard = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setPaletteOpen(true); }
       if (event.key === "Escape") setPaletteOpen(false);
