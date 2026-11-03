@@ -1,5 +1,5 @@
 // Application ownership: Scalable Cloudflare Worker-style portfolio with one canonical module per topic.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import type { BlogPost, SiteSection } from "../../shared/types";
 import { Layout } from "../components/Layout";
@@ -55,6 +55,7 @@ type ExpertiseArea = {
 };
 
 const MODULE_ORDER: ModuleId[] = ["chat", "profile", "expertise", "work", "experience", "teaching", "writing", "consulting", "contact"];
+const PUBLIC_MODULE_ORDER: ModuleId[] = MODULE_ORDER.filter((id) => id !== "chat");
 const chatHref = (prompt: string) => `/chat?prompt=${encodeURIComponent(prompt)}`;
 const CHAT_PROMPTS = {
   start: "Help me explore Oskar’s portfolio and find the most relevant place to start.",
@@ -66,7 +67,6 @@ const string = (value: unknown) => typeof value === "string" ? value : "";
 const strings = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 const items = (section: SiteSection | undefined, key = "items") => section && Array.isArray(section.content[key]) ? section.content[key] as Item[] : [];
 const sectionById = (sections: SiteSection[], id: string) => sections.find((section) => section.id === id);
-const isModuleId = (value: string): value is ModuleId => MODULE_ORDER.includes(value as ModuleId);
 
 function expertiseAreas(capabilities: Item[]): ExpertiseArea[] {
   const capability = (id: string) => capabilities.find((item) => item.id === id);
@@ -224,26 +224,6 @@ function buildModules(sections: SiteSection[], posts: BlogPost[]): Record<Module
   };
 }
 
-/** Line-numbered code preview keeps code structural rather than duplicating prose. */
-function CodeBlock({ code }: { code: string }) {
-  return <div className="cp-code" aria-label="Code example">{code.trim().split("\n").map((line, index) => <div key={`${index}-${line}`}><span>{String(index + 1).padStart(2, "0")}</span><code>{line || " "}</code></div>)}</div>;
-}
-
-function FileIcon() {
-  return <span className="cp-file-icon ts">TS</span>;
-}
-
-/** A single src tree keeps every portfolio section visible and purposeful. */
-const MODULE_LABELS: Record<ModuleId, string> = {
-  chat: "Start here", profile: "Profile", expertise: "Main expertise", work: "Selected work",
-  experience: "Experience", teaching: "Teaching", writing: "Writing", consulting: "Consulting", contact: "Contact",
-};
-
-function Explorer({ modules, active, srcOpen, onToggle, onOpen }: { modules: Record<ModuleId, PortfolioModule>; active: ModuleId; srcOpen: boolean; onToggle: () => void; onOpen: (id: ModuleId) => void }) {
-  const file = (id: ModuleId) => <button type="button" className={active === id ? "active" : ""} onClick={() => onOpen(id)} aria-current={active === id ? "page" : undefined} key={id}><FileIcon/><span><strong>{MODULE_LABELS[id]}</strong><small>{modules[id].file}</small></span></button>;
-  return <div className="cp-tree"><button type="button" className="cp-folder cp-src-root" onClick={onToggle} aria-expanded={srcOpen}><span>{srcOpen ? "⌄" : "›"}</span><strong>Portfolio</strong><small>{MODULE_ORDER.length}</small></button>{srcOpen && <div className="cp-src">{MODULE_ORDER.map(file)}</div>}</div>;
-}
-
 function ExpertiseBlock({ areas }: { areas: ExpertiseArea[] }) {
   return <div className="cp-expertise-grid">{areas.map((item, index) => <article key={item.id}><span>{String(index + 1).padStart(2, "0")}</span><strong>{item.title}</strong><p>{item.summary}</p><small>{item.evidence.join(" · ")}</small></article>)}</div>;
 }
@@ -282,56 +262,37 @@ function BeaconHero({ module }: { module: PortfolioModule }) {
   </section>;
 }
 
-function ModuleDocument({ module }: { module: PortfolioModule }) {
-  if (module.id === "chat") return <article className="cp-document cp-home-document"><BeaconHero module={module}/><div id="home-content">{module.blocks.map((block, index) => <BlockRenderer block={block} key={`${block.type}-${index}`}/>)}</div></article>;
-  return <article className="cp-document"><span className="cp-kicker">{module.kicker}</span><h1>{module.title}</h1><p className="cp-lead">{module.summary}</p>{module.blocks.map((block, index) => <BlockRenderer block={block} key={`${block.type}-${index}`}/>)}<details className="cp-source-context"><summary>View TypeScript context</summary><CodeBlock code={module.code}/></details></article>;
+function PublicModuleSection({ module }: { module: PortfolioModule }) {
+  return <section className="cp-public-module" id={module.id} aria-labelledby={`${module.id}-title`}>
+    {module.id === "expertise" && <span className="cp-anchor-alias" id="focus" aria-hidden="true"/>}
+    <header><span>{module.kicker}</span><h2 id={`${module.id}-title`}>{module.title}</h2><p>{module.summary}</p></header>
+    {module.blocks.map((block, index) => <BlockRenderer block={block} key={`${block.type}-${index}`}/>)}
+  </section>;
 }
 
-function CommandPalette({ modules, onClose, onOpen }: { modules: Record<ModuleId, PortfolioModule>; onClose: () => void; onOpen: (id: ModuleId) => void }) {
-  const [query, setQuery] = useState("");
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), []);
-  const results = MODULE_ORDER.filter((id) => `${modules[id].file} ${modules[id].title} ${modules[id].summary}`.toLowerCase().includes(query.toLowerCase()));
-  return <div className="cp-palette-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div className="cp-palette" role="dialog" aria-modal="true" aria-label="Open portfolio file"><header><span>⌕</span><input ref={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search expertise, projects, or experience…"/><kbd>ESC</kbd></header><div>{results.map((id) => <button type="button" onClick={() => onOpen(id)} key={id}><FileIcon/><span><strong>{modules[id].file}</strong><small>{modules[id].title}</small></span><b>↵</b></button>)}</div></div></div>;
-}
-
-/** Loads public content and operates the portfolio as one Cloudflare Worker project. */
+/** Loads every public portfolio section into one navigable page. */
 export function Website() {
-  const initial = window.location.hash.slice(1);
-  const initialModule = initial === "focus" ? "expertise" : initial;
-  const [activeId, setActiveId] = useState<ModuleId>(isModuleId(initialModule) ? initialModule : "chat");
   const [sections, setSections] = useState<SiteSection[]>([]);
   const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [srcOpen, setSrcOpen] = useState(true);
-  const [mobileExplorer, setMobileExplorer] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     Promise.all([api.content(), api.posts()]).then(([content, writing]) => { setSections(content.sections); setPosts(writing.posts); }).catch((failure: Error) => setError(failure.message));
   }, []);
 
-  useEffect(() => {
-    const sync = () => { const hash = window.location.hash.slice(1); const value = hash === "focus" ? "expertise" : hash; setActiveId(isModuleId(value) ? value : "chat"); };
-    const keyboard = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setPaletteOpen(true); }
-      if (event.key === "Escape") { setPaletteOpen(false); setMobileExplorer(false); }
-    };
-    window.addEventListener("hashchange", sync); window.addEventListener("popstate", sync); window.addEventListener("keydown", keyboard);
-    return () => { window.removeEventListener("hashchange", sync); window.removeEventListener("popstate", sync); window.removeEventListener("keydown", keyboard); };
-  }, []);
-
   const modules = useMemo(() => buildModules(sections, posts), [sections, posts]);
-  const active = modules[activeId];
-  const openModule = (id: ModuleId) => { setActiveId(id); setMobileExplorer(false); setPaletteOpen(false); window.history.pushState(null, "", `#${id}`); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  useEffect(() => {
+    if (sections.length === 0 || !window.location.hash) return;
+    const target = window.location.hash.slice(1);
+    requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView());
+  }, [sections, posts]);
 
   if (error) return <Layout><div className="state-message">{error}</div></Layout>;
-  if (sections.length === 0) return <Layout><div className="state-message">Loading portfolio worker…</div></Layout>;
+  if (sections.length === 0) return <Layout><div className="state-message">Loading portfolio…</div></Layout>;
 
-  return <Layout><div className="control-plane beacon-portfolio">
-    <button type="button" className="cp-mobile-explorer" onClick={() => setMobileExplorer((open) => !open)} aria-expanded={mobileExplorer} aria-controls="technical-view">☰ Technical view</button>
-    {mobileExplorer && <button type="button" className="cp-explorer-backdrop" aria-label="Close technical view" onClick={() => setMobileExplorer(false)}/>}
-    <aside id="technical-view" aria-hidden={!mobileExplorer} className={`cp-explorer ${mobileExplorer ? "open" : ""}`}><header><strong>TECHNICAL VIEW</strong><button type="button" onClick={() => setMobileExplorer(false)} aria-label="Close technical view">×</button></header><Explorer modules={modules} active={activeId} srcOpen={srcOpen} onToggle={() => setSrcOpen((open) => !open)} onOpen={openModule}/><footer><button type="button" onClick={() => setPaletteOpen(true)}>⌘K Search</button><span>● online</span></footer></aside>
-    <main className="cp-editor"><div className="cp-scroll"><ModuleDocument module={active}/></div></main>
-  </div>{paletteOpen && <CommandPalette modules={modules} onClose={() => setPaletteOpen(false)} onOpen={openModule}/>}</Layout>;
+  return <Layout><main className="control-plane beacon-portfolio cp-public-page">
+    <BeaconHero module={modules.chat}/>
+    <div className="cp-public-sections" id="home-content">{PUBLIC_MODULE_ORDER.map((id) => <PublicModuleSection module={modules[id]} key={id}/>)}</div>
+  </main></Layout>;
 }

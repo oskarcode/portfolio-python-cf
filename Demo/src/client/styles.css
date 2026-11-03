@@ -401,3 +401,37 @@ body:has(.beacon-portfolio) .site-nav a.primary { background:#f3eee4; color:#111
   .cp-beacon-particles { display:none; }
   .beacon-portfolio .cp-explorer,.beacon-portfolio .cp-mobile-explorer,.cp-beacon-copy a,.beacon-portfolio .cp-home-chat a { transition-duration:0ms; }
 }
+
+/* Single-page public portfolio: every section is visible and addressable from the navigation. */
+.cp-public-sections { width:min(1160px,100%); margin:0 auto; padding:0 28px 110px; }
+.cp-public-module { position:relative; padding:110px 0; border-top:1px solid rgba(255,255,255,.1); scroll-margin-top:90px; }
+.cp-public-module:first-child { border-top:0; }
+.cp-public-module>header { max-width:820px; margin-bottom:44px; }
+.cp-public-module>header>span { color:#f6a45c; font:700 9px var(--mono); letter-spacing:.16em; }
+.cp-public-module>header>h2 { max-width:780px; margin:13px 0 14px; color:#f5f1e8; text-wrap:balance; font-size:clamp(36px,5vw,66px); line-height:1.02; letter-spacing:-.045em; }
+.cp-public-module>header>p { max-width:760px; margin:0; color:#aaa8a1; text-wrap:balance; font-size:clamp(14px,1.45vw,18px); line-height:1.72; }
+.cp-anchor-alias { position:absolute; top:0; left:0; scroll-margin-top:90px; }
+.cp-public-module .cp-profile,.cp-public-module .cp-expertise-grid,.cp-public-module .cp-projects,.cp-public-module .cp-timeline,.cp-public-module .cp-teaching,.cp-public-module .cp-writing,.cp-public-module .cp-consulting { width:100%; }
+.cp-public-module#contact { padding-bottom:190px; }
+body:has(.cp-public-page) .site-nav a { padding-inline:9px; font-size:10px; }
+@media (max-width:1150px) and (min-width:761px) {
+  body:has(.cp-public-page) .site-header { padding-inline:18px; }
+  body:has(.cp-public-page) .brand small { display:none; }
+  body:has(.cp-public-page) .site-nav { gap:1px; }
+  body:has(.cp-public-page) .site-nav a { padding-inline:7px; font-size:9px; }
+}
+@media (max-width:760px) {
+  body:has(.cp-public-page) .site-header { height:112px; padding:8px 12px 7px; flex-wrap:wrap; align-content:space-between; gap:3px 8px; }
+  body:has(.cp-public-page) .brand { min-height:42px; }
+  body:has(.cp-public-page) .site-nav { order:3; width:calc(100vw - 24px); gap:4px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
+  body:has(.cp-public-page) .site-nav::-webkit-scrollbar { display:none; }
+  body:has(.cp-public-page) .site-nav a,body:has(.cp-public-page) .site-nav .nav-secondary,body:has(.cp-public-page) .site-nav a:first-child { min-height:34px; padding:0 10px; display:inline-flex; flex:0 0 auto; font-size:9px; }
+  body:has(.cp-public-page) .site-nav a.primary { margin-left:0; }
+  .cp-public-page .cp-beacon-hero { min-height:calc(100svh - 112px); }
+  .cp-public-sections { padding:0 18px 78px; }
+  .cp-public-module { padding:78px 0; scroll-margin-top:122px; }
+  .cp-public-module>header { margin-bottom:32px; }
+  .cp-public-module>header>h2 { font-size:clamp(36px,11vw,49px); }
+  .cp-anchor-alias { scroll-margin-top:122px; }
+  .cp-public-module#contact { padding-bottom:180px; }
+}
