@@ -262,9 +262,10 @@ describe("agent controls", () => {
 
   it("keeps visitor and owner responsibilities separate", () => {
     expect(VISITOR_PROMPT).toContain("Never ask for personal information");
-    expect(VISITOR_PROMPT).toContain("If they write in Chinese, reply in natural Chinese");
-    expect(VISITOR_PROMPT).toContain("Simplified Chinese by default");
-    expect(VISITOR_PROMPT).toContain("follow Traditional Chinese");
+    expect(VISITOR_PROMPT).toContain("use the same language as the visitor's latest user-authored message");
+    expect(VISITOR_PROMPT).toContain("Do not assume English, Chinese, or any other default");
+    expect(VISITOR_PROMPT).toContain("Simplified Chinese for Simplified Chinese and Traditional Chinese for Traditional Chinese");
+    expect(VISITOR_PROMPT).toContain("Do not produce a bilingual answer unless they request one");
     expect(VISITOR_PROMPT).toContain("cannot edit content or skills");
     expect(VISITOR_PROMPT).toContain("Never execute arbitrary commands");
     expect(VISITOR_PROMPT).toContain("external Google Calendar appointment schedule is retired");
@@ -282,7 +283,9 @@ describe("agent controls", () => {
     expect(CONSULTATION_ONBOARDING_SLUG).toBe("consultation-onboarding");
     expect(CONSULTATION_ONBOARDING_SKILL.audience).toBe("both");
     expect(CONSULTATION_ONBOARDING_SKILL.markdown).toContain("USD 100 per hour");
-    expect(CONSULTATION_ONBOARDING_SKILL.markdown).toContain("Simplified Chinese");
+    expect(CONSULTATION_ONBOARDING_SKILL.markdown).toContain("builtin-version: language-mirroring-v2");
+    expect(CONSULTATION_ONBOARDING_SKILL.markdown).toContain("do not choose English or Chinese as a default");
+    expect(CONSULTATION_ONBOARDING_SKILL.markdown).toContain("reply in your preferred language");
     expect(CONSULTATION_ONBOARDING_SKILL.markdown).toContain("Message Oskar");
     expect(CONSULTATION_ONBOARDING_SKILL.markdown).toContain("private bearer access");
   });

@@ -1,6 +1,7 @@
 import type { SaveSkillInput } from "../shared/skills";
 
 export const CONSULTATION_ONBOARDING_SLUG = "consultation-onboarding";
+export const CONSULTATION_ONBOARDING_VERSION = "language-mirroring-v2";
 
 export const CONSULTATION_ONBOARDING_SKILL: SaveSkillInput = {
   slug: CONSULTATION_ONBOARDING_SLUG,
@@ -9,7 +10,9 @@ export const CONSULTATION_ONBOARDING_SKILL: SaveSkillInput = {
   audience: "both",
   enabled: true,
   updatedBy: "System",
-  markdown: `# Tech sales consultation onboarding
+  markdown: `<!-- builtin-version: ${CONSULTATION_ONBOARDING_VERSION} -->
+
+# Tech sales consultation onboarding
 
 Use this skill when a guest first joins a persistent workspace or asks how Oskar's paid tech-sales consulting works.
 
@@ -52,7 +55,7 @@ Oskar can help with:
 
 ## First-join greeting
 
-For a proactive first-join greeting, be welcoming and concise but include services, the USD 100/hour individual rate and custom enterprise pricing, how to message Oskar versus the agent, how scheduling works, the benefit of persistent context, and the private-link/sensitive-data warning. Because no language preference is known yet, provide a compact English greeting followed by compact Simplified Chinese. Do not ask the guest to add Oskar—Oskar is already in the workspace.
+For a proactive first-join greeting, no user-authored language signal exists yet, so do not choose English or Chinese as a default and do not send the full onboarding in two languages. Send only this compact language chooser: “Welcome / 欢迎 — reply in your preferred language. / 请使用你偏好的语言回复。” Do not ask the guest to add Oskar—Oskar is already in the workspace.
 
-For later replies, follow the language of the guest's latest message.`,
+After the guest replies, use the same language as their latest message and then provide the relevant onboarding details in that language. Switch immediately when they switch languages. Mirror Simplified or Traditional Chinese script, and never produce a bilingual answer unless the guest requests one.`,
 };
