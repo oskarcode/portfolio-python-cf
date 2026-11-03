@@ -14,6 +14,8 @@ import { Website } from "./views/Website";
  */
 export function App() {
   const path = window.location.pathname;
+  const portfolioHome = path !== "/admin" && !path.startsWith("/admin/") && path !== "/chat" && !path.startsWith("/chat/") && path !== "/blog" && !path.startsWith("/blog/");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", portfolioHome ? "#07090d" : "#f7f8fa");
   if (path === "/admin" || path.startsWith("/admin/")) return <Admin/>;
   if (path === "/chat" || path.startsWith("/chat/")) return <Chat/>;
   if (path === "/blog") return <Blog/>;

@@ -251,7 +251,6 @@ function ExpertiseBlock({ areas }: { areas: ExpertiseArea[] }) {
 function BlockRenderer({ block }: { block: ContentBlock }) {
   switch (block.type) {
     case "chat-guide": return <div className="cp-home">
-      <section className="cp-proof" aria-label="Professional highlights"><div><strong>9+ years</strong><span>Cloud and customer engineering</span></div><div><strong>Top 10%</strong><span>Enterprise performer</span></div><div><strong>AI Wizard</strong><span>Cloudflare recognition</span></div><div><strong>Global</strong><span>APAC · EMEA · North America</span></div></section>
       <section className="cp-home-section cp-paths"><header><span>FIND WHAT YOU NEED</span><h2>Choose the shortest path.</h2><p>Start with your goal. Every path leads to the supporting experience, work, or next action.</p></header><div><a href="/#expertise"><small>01 · Evaluate fit</small><strong>Explore main expertise</strong><p>Cloud, cybersecurity, infrastructure, networking, agentic AI, teaching, and technical sales.</p><b>View expertise →</b></a><a href="/#work"><small>02 · See evidence</small><strong>Review technical work</strong><p>Working systems presented through the problem, architecture, and demonstrated outcome.</p><b>View selected work →</b></a><a href="/#writing"><small>03 · Learn</small><strong>Read and explore</strong><p>Practical writing, graduate teaching, and explanations built from hands-on implementation.</p><b>Explore writing →</b></a><a href="/#consulting"><small>04 · Work together</small><strong>Discuss your challenge</strong><p>Technical discovery, consulting, training, career development, and global expansion.</p><b>View consulting →</b></a></div></section>
       <section className="cp-home-section cp-home-expertise"><header><span>MAIN EXPERTISE</span><h2>Engineering depth with customer context.</h2><a href="/#expertise">View all expertise →</a></header><div>{block.expertise.map((area) => <a href="/#expertise" key={area.id}><strong>{area.title}</strong><p>{area.summary}</p><small>{area.evidence.slice(0, 3).join(" · ")}</small></a>)}</div></section>
       {block.projects.length > 0 && <section className="cp-home-section cp-home-work"><header><span>SELECTED EVIDENCE</span><h2>Systems I’ve built and explained.</h2><a href="/#work">View all work →</a></header><div>{block.projects.map((project, index) => <a href={project.url ?? "/#work"} target={project.url ? "_blank" : undefined} rel={project.url ? "noreferrer" : undefined} key={project.id ?? project.title}><small>{String(index + 1).padStart(2, "0")}</small><strong>{project.title}</strong><p>{project.summary}</p><span>{project.tags?.slice(0, 4).join(" · ")}</span></a>)}</div></section>}
@@ -269,8 +268,23 @@ function BlockRenderer({ block }: { block: ContentBlock }) {
   }
 }
 
+function BeaconHero({ module }: { module: PortfolioModule }) {
+  return <section className="cp-beacon-hero">
+    <div className="cp-beacon-light" aria-hidden="true"/>
+    <div className="cp-beacon-particles" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index}/>)}</div>
+    <div className="cp-beacon-claim claim-role"><small>Current role</small><strong>Senior Customer Engineer</strong><span>Cloudflare</span></div>
+    <div className="cp-beacon-claim claim-performance"><small>Performance</small><strong>Top 10%</strong><span>Enterprise</span></div>
+    <div className="cp-beacon-claim claim-recognition"><small>Recognition</small><strong>AI Wizard</strong><span>Cloudflare</span></div>
+    <div className="cp-beacon-claim claim-global"><small>Experience</small><strong>Global</strong><span>APAC · EMEA · North America</span></div>
+    <div className="cp-beacon-copy"><span className="cp-kicker">{module.kicker}</span><h1>{module.title}</h1><p>{module.summary}</p><div><a href="/#work">Explore selected work</a><a className="secondary" href={chatHref(CHAT_PROMPTS.start)}>Ask the portfolio</a></div></div>
+    <div className="cp-beacon-status"><i/>Built on Cloudflare · Available for consulting</div>
+    <a className="cp-scroll-cue" href="#home-content">Scroll to explore <span>↓</span></a>
+  </section>;
+}
+
 function ModuleDocument({ module }: { module: PortfolioModule }) {
-  return <article className={`cp-document ${module.id === "chat" ? "cp-home-document" : ""}`}><span className="cp-kicker">{module.kicker}</span><h1>{module.title}</h1><p className="cp-lead">{module.summary}</p>{module.blocks.map((block, index) => <BlockRenderer block={block} key={`${block.type}-${index}`}/>)}{module.id !== "chat" && <details className="cp-source-context"><summary>View TypeScript context</summary><CodeBlock code={module.code}/></details>}</article>;
+  if (module.id === "chat") return <article className="cp-document cp-home-document"><BeaconHero module={module}/><div id="home-content">{module.blocks.map((block, index) => <BlockRenderer block={block} key={`${block.type}-${index}`}/>)}</div></article>;
+  return <article className="cp-document"><span className="cp-kicker">{module.kicker}</span><h1>{module.title}</h1><p className="cp-lead">{module.summary}</p>{module.blocks.map((block, index) => <BlockRenderer block={block} key={`${block.type}-${index}`}/>)}<details className="cp-source-context"><summary>View TypeScript context</summary><CodeBlock code={module.code}/></details></article>;
 }
 
 function CommandPalette({ modules, onClose, onOpen }: { modules: Record<ModuleId, PortfolioModule>; onClose: () => void; onOpen: (id: ModuleId) => void }) {
@@ -301,7 +315,7 @@ export function Website() {
     const sync = () => { const hash = window.location.hash.slice(1); const value = hash === "focus" ? "expertise" : hash; setActiveId(isModuleId(value) ? value : "chat"); };
     const keyboard = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setPaletteOpen(true); }
-      if (event.key === "Escape") setPaletteOpen(false);
+      if (event.key === "Escape") { setPaletteOpen(false); setMobileExplorer(false); }
     };
     window.addEventListener("hashchange", sync); window.addEventListener("popstate", sync); window.addEventListener("keydown", keyboard);
     return () => { window.removeEventListener("hashchange", sync); window.removeEventListener("popstate", sync); window.removeEventListener("keydown", keyboard); };
@@ -314,10 +328,10 @@ export function Website() {
   if (error) return <Layout><div className="state-message">{error}</div></Layout>;
   if (sections.length === 0) return <Layout><div className="state-message">Loading portfolio worker…</div></Layout>;
 
-  return <Layout><div className="control-plane">
-    <div className="cp-deploybar"><div><span className="cp-cf-mark">CF</span><strong>portfolio-worker</strong><small>production</small></div><div><span><i/> DEPLOYED</span><span>D1 ●</span><span>AI ●</span><span>DO ●</span></div><button type="button" onClick={() => setPaletteOpen(true)}>⌘K Search</button></div>
-    <button type="button" className="cp-mobile-explorer" onClick={() => setMobileExplorer((open) => !open)} aria-expanded={mobileExplorer}>☰ Explorer</button>
-    <aside className={`cp-explorer ${mobileExplorer ? "open" : ""}`}><header><strong>FILES</strong><span>src/</span></header><Explorer modules={modules} active={activeId} srcOpen={srcOpen} onToggle={() => setSrcOpen((open) => !open)} onOpen={openModule}/><footer><span>main*</span><span>● online</span></footer></aside>
-    <main className="cp-editor"><div className="cp-tab"><FileIcon/><span>{active.file}</span><b>×</b></div><div className="cp-breadcrumb">{active.path.split("/").map((part, index, all) => <span key={`${part}-${index}`}>{part}{index < all.length - 1 && <b>›</b>}</span>)}</div><div className="cp-scroll"><ModuleDocument module={active}/></div><div className="cp-statusbar"><span>main*</span><span>portfolio-chat</span><span>TypeScript</span><span>Cloudflare Workers</span></div></main>
+  return <Layout><div className="control-plane beacon-portfolio">
+    <button type="button" className="cp-mobile-explorer" onClick={() => setMobileExplorer((open) => !open)} aria-expanded={mobileExplorer} aria-controls="technical-view">☰ Technical view</button>
+    {mobileExplorer && <button type="button" className="cp-explorer-backdrop" aria-label="Close technical view" onClick={() => setMobileExplorer(false)}/>}
+    <aside id="technical-view" aria-hidden={!mobileExplorer} className={`cp-explorer ${mobileExplorer ? "open" : ""}`}><header><strong>TECHNICAL VIEW</strong><button type="button" onClick={() => setMobileExplorer(false)} aria-label="Close technical view">×</button></header><Explorer modules={modules} active={activeId} srcOpen={srcOpen} onToggle={() => setSrcOpen((open) => !open)} onOpen={openModule}/><footer><button type="button" onClick={() => setPaletteOpen(true)}>⌘K Search</button><span>● online</span></footer></aside>
+    <main className="cp-editor"><div className="cp-scroll"><ModuleDocument module={active}/></div></main>
   </div>{paletteOpen && <CommandPalette modules={modules} onClose={() => setPaletteOpen(false)} onOpen={openModule}/>}</Layout>;
 }
