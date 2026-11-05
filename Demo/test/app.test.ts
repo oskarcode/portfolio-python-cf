@@ -296,13 +296,14 @@ describe("agent controls", () => {
   });
 
   it("gives the owner agent consultation calendar management tools", () => {
-    const names = createOwnerTools({ DB: {} as D1Database, NOTIFICATION_EMAIL: {} as SendEmail }).map((tool) => tool.name);
+    const names = createOwnerTools({ DB: {} as D1Database, NOTIFICATION_EMAIL: {} as SendEmail, LEARNING_BLOG_DRAFT: {} as Service }).map((tool) => tool.name);
     expect(names).toEqual(expect.arrayContaining([
       "admin_list_calendar",
       "admin_create_calendar_slot",
       "admin_reschedule_calendar_slot",
       "admin_cancel_calendar_slot",
       "admin_save_dynamic_blog",
+      "read_learning_blog_draft",
       "admin_list_dynamic_blog_revisions",
       "admin_publish_dynamic_blog",
     ]));

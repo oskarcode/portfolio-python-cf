@@ -86,6 +86,8 @@ Generated or downloaded directories such as `node_modules/`, `dist/`, and `.wran
 
 `/api/admin/*` covers workspace management, tool/skill attachments, content mutations, Skill Hub CRUD, Computer file inspection, and command testing. The browser calls these routes through `src/client/api.ts`; route contracts live in `src/app.ts`.
 
+To turn a learning lesson into a portfolio blog, run `/technical-blog-content` in the learning assistant. It replaces the single persistent `/workspace/blog-drafts/current.md` file. In the **private owner content chat**, ask: `Read my current learning blog draft, create a portfolio blog draft and show the preview. Do not publish yet.` The owner-only `read_learning_blog_draft` tool uses a named service binding to the learning Worker; no pasted Markdown, shared Computer directory or new public endpoint is needed. The current file is overwritten by the next learning draft, but a portfolio draft already imported remains separate. Confirm the protected preview before publishing.
+
 ## Run It Locally
 
 Prerequisites:

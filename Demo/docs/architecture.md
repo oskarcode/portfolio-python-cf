@@ -20,6 +20,7 @@ PortfolioSession -> Pi Harness + agent policy + transcript projection
 | Anonymous transcript | Browser plus request-scoped Pi `MemoryStorage` |
 | Workspace catalog, capabilities, identity, calendar, presence | D1 |
 | Skill files and Git history | `SkillHub` Durable Object and Cloudflare Computer |
+| Latest learning blog-content handoff | Learning Worker's `LearningSkills` Computer file; portfolio owner reads it through a named Worker service binding |
 | Dynamic blog revisions | D1; Worker Loader executes immutable source |
 | HTTP security and projection | Hono route modules |
 
