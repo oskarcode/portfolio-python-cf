@@ -21,7 +21,7 @@ export function registerAdminContentRoutes(app: Hono<{ Bindings: Env }>) {
     if (c.req.header("Sec-Fetch-Dest") !== "iframe") return c.json({ error: "Dynamic previews run only inside the sandboxed preview frame" }, 403);
     const value = await getDraftDynamicBlog(c.env.DB, c.req.param("id"));
     if (!value) return c.json({ error: "Dynamic blog draft not found" }, 404);
-    return renderDynamicBlog(c.env.SKILL_LOADER, value, c.req.raw, false);
+    return renderDynamicBlog(c.env.SKILL_LOADER, value, c.req.raw, "admin-preview");
   });
 
   app.get("/api/admin/blog/:id/preview", async (c) => {

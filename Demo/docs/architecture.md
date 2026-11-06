@@ -33,8 +33,8 @@ PortfolioSession -> Pi Harness + agent policy + transcript projection
 - Guest tools are constructed deterministically from D1 capabilities.
 - Owner tools are never included in visitor agent policy.
 - Direct visitor/owner messages bypass the model.
-- Dynamic blog Workers receive no application bindings or outbound subrequests.
-- Dynamic browser code runs without same-origin iframe privileges.
+- Dynamic blog Workers receive no application bindings or outbound Worker subrequests.
+- Published dynamic blog HTML is approved owner content served directly from `/blog/:slug` on the portfolio origin. It is not browser-sandboxed; admin draft previews remain sandboxed iframes.
 
 ## Stable contracts
 

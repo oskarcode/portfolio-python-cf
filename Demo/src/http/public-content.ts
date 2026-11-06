@@ -16,6 +16,13 @@ import { loadWorkspaceSnapshot } from "../features/workspaces/service";
 import { adminEmail } from "./auth";
 
 export function registerPublicContentRoutes(app: Hono<{ Bindings: Env }>) {
+  app.on(["GET", "HEAD"], "/blog/:slug", async (c) => {
+    const value = await getPublishedDynamicBlog(c.env.DB, c.req.param("slug"));
+    if (!value) return c.env.ASSETS.fetch(c.req.raw);
+    return renderDynamicBlog(c.env.SKILL_LOADER, value, c.req.raw, "direct-public");
+  });
+  app.all("/blog/:slug", (c) => c.body(null, 405, { Allow: "GET, HEAD" }));
+
   app.get("/api/health", async (c) => {
     const row = await c.env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
     return c.json({ ok: row?.ok === 1, services: { d1: "ok", ai: "configured", durableObjects: "configured" } });
@@ -39,6 +46,6 @@ export function registerPublicContentRoutes(app: Hono<{ Bindings: Env }>) {
     if (c.req.header("Sec-Fetch-Dest") !== "iframe") return c.json({ error: "Dynamic blogs run only inside the sandboxed portfolio frame" }, 403);
     const value = await getPublishedDynamicBlog(c.env.DB, c.req.param("slug"));
     if (!value) return c.json({ error: "Dynamic blog not found" }, 404);
-    return renderDynamicBlog(c.env.SKILL_LOADER, value, c.req.raw, true);
+    return renderDynamicBlog(c.env.SKILL_LOADER, value, c.req.raw, "embedded-public");
   });
 }

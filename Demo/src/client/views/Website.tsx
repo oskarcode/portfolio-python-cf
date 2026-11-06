@@ -150,7 +150,7 @@ function buildModules(sections: SiteSection[], posts: BlogPost[]): Record<Module
     experience: {
       id: "experience", file: "experience.ts", path: "src/experience.ts", language: "ts", kicker: "EXECUTION HISTORY",
       title: "Professional experience",
-      summary: "Professional history stays here. Recognition remains in profile.ts, and teaching remains in teaching.ts, so each file answers one question.",
+      summary: "Roles across AWS, Alibaba Cloud, Tencent Cloud, and Cloudflare, with customer work spanning APAC, EMEA, and North America.",
       code: `export const experience: Experience[] = [
   cloudflare,
   tencentCloud,
@@ -187,12 +187,13 @@ function buildModules(sections: SiteSection[], posts: BlogPost[]): Record<Module
     writing: {
       id: "writing", file: "writing.ts", path: "src/writing.ts", language: "ts", kicker: "TECHNICAL EXPLANATIONS",
       title: "Technical writing",
-      summary: "Practical explanations across cloud, security, architecture, AI, and solutions engineering.",
+      summary: "Practical explanations across cloud, security, architecture, AI, solutions engineering, and Tech Sales, published in English and Chinese.",
       code: `export const articles = await getWriting({
-  topics: ["cloud", "security", "AI", "architecture"],
-  limit: 6,
+  topics: ["cloud", "security", "AI", "architecture", "tech sales"],
+  languages: ["English", "Chinese"],
+  limit: 4,
 });`,
-      blocks: [{ type: "writing", posts: posts.slice(0, 6) }],
+      blocks: [{ type: "writing", posts: posts.slice(0, 4) }],
     },
     consulting: {
       id: "consulting", file: "consulting.ts", path: "src/consulting.ts", language: "ts", kicker: "CONSULTING SERVICES",
@@ -243,7 +244,7 @@ function BlockRenderer({ block }: { block: ContentBlock }) {
     case "projects": return <div className="cp-projects">{block.projects.map((project, index) => <a href={project.url} target="_blank" rel="noreferrer" key={project.id ?? project.title}><header><span>{String(index + 1).padStart(2, "0")}</span><b>↗</b></header><h2>{project.title}</h2><p>{project.summary}</p><div>{project.tags?.map((tag) => <span key={tag}>{tag}</span>)}</div></a>)}</div>;
     case "timeline": return <div className="cp-timeline">{block.roles.map((role) => <article key={`${role.company}-${role.title}`}><time>{role.period}</time><div><h2>{role.title}</h2><strong>{role.company}</strong><small>{role.location}</small><p>{role.body}</p></div></article>)}</div>;
     case "teaching": return <div className="cp-teaching"><div className="cp-teaching-context"><article><span>WHERE</span><strong>{block.school}</strong><small>{block.course}</small></article><article><span>WHO</span><strong>{block.audience}</strong><small>Graduate cloud computing</small></article></div><p className="cp-teaching-overview">{block.body}</p><section><span>LEARNING OUTCOMES</span><h2>What students leave able to do</h2><div className="cp-outcomes">{block.outcomes.map((outcome) => <p key={outcome}>✓ {outcome}</p>)}</div></section><section className="cp-syllabus-summary"><span>COURSE MATERIALS</span><h2>Concepts paired with implementation</h2><p>The complete syllabus and hands-on AWS projects are available in the public course repository.</p><a href={block.links.find((link) => link.label === "Hands-on AWS projects")?.href ?? "https://github.com/oskarcode/yuteaching"} target="_blank" rel="noreferrer">View syllabus and projects ↗</a></section><section><span>STUDENT FEEDBACK</span><h2>What students reported</h2><p className="cp-feedback-summary">{block.feedbackSummary}</p><div className="cp-feedback-grid"><article><strong>Highlights</strong>{block.feedbackHighlights.map((item) => <p key={item}>✓ {item}</p>)}</article><article><strong>Opportunities to improve</strong>{block.feedbackImprovements.map((item) => <p key={item}>→ {item}</p>)}</article></div></section><div className="cp-teaching-links">{block.links.filter((link) => link.label !== "Hands-on AWS projects").map((link) => <a href={link.href} target="_blank" rel="noreferrer" key={link.label}>{link.label} ↗</a>)}</div></div>;
-    case "writing": return <div className="cp-writing">{block.posts.map((post, index) => <a href={`/blog/${post.slug}`} key={post.id}><span>{String(index + 1).padStart(2, "0")}</span><div><small>{post.tags.slice(0, 2).join(" · ")}</small><h2>{post.title}</h2><p>{post.excerpt}</p></div><b>Read →</b></a>)}</div>;
+    case "writing": return <div className="cp-writing-wrap"><div className="cp-writing">{block.posts.map((post, index) => <a href={`/blog/${post.slug}`} key={post.id}><span>{String(index + 1).padStart(2, "0")}</span><div><small>{post.tags.slice(0, 2).join(" · ")}</small><h2>{post.title}</h2><p>{post.excerpt}</p></div><b>Read →</b></a>)}</div><a className="cp-writing-more" href="/blog">Read all writing <span aria-hidden="true">→</span></a></div>;
     case "consulting": return <div className="cp-consulting"><p className="cp-consulting-intro">{block.intro}</p><section><span>SERVICES</span><h2>Ways I can help</h2><div className="cp-consulting-grid">{block.services.map((service) => <article key={service.title}><h3>{service.title}</h3><p>{service.body}</p></article>)}</div></section><section><span>PRICING + PACKAGES</span><h2>Choose the right engagement</h2><div className="cp-consulting-packages">{block.packages.map((item) => <article key={item.title}><h3>{item.title}</h3><strong>{item.summary}</strong><p>{item.body}</p>{item.tags?.map((tag) => <small key={tag}>✓ {tag}</small>)}</article>)}</div>{block.payments.length > 0 && <p className="cp-payments"><strong>Payment options</strong>{block.payments.join(" · ")}</p>}</section><section><span>WHY WORK WITH ME</span><h2>Experience across roles, regions, and classrooms</h2><div className="cp-consulting-reasons">{block.reasons.map((reason) => <article key={reason.title}><h3>{reason.title}</h3><p>{reason.body}</p></article>)}</div></section><a className="cp-consulting-cta" href={chatHref(CHAT_PROMPTS.consulting)}>Discuss consulting in chat →</a></div>;
     case "contact": return <div className="cp-contact"><a href={chatHref(CHAT_PROMPTS.contact)}>Start a private conversation</a><a className="secondary" href={chatHref(CHAT_PROMPTS.booking)}>Check availability in chat</a>{block.links.map((link) => <a className="text" href={link.href} target="_blank" rel="noreferrer" key={link.label}>{link.label} ↗</a>)}</div>;
   }

@@ -63,9 +63,32 @@ describe("API boundaries", () => {
     expect(await response.json()).toEqual({ error: "The latest anonymous message must come from the visitor" });
   });
 
-  it("blocks dynamic blog runtimes outside their sandboxed iframe", async () => {
+  it("keeps the legacy dynamic runtime restricted to embedded requests", async () => {
     const response = await app.request("https://portfolio.example.com/api/blog-runtime/example", {}, {} as Env);
     expect(response.status).toBe(403);
+  });
+
+  it("serves approved dynamic articles directly and falls standard articles through to the SPA", async () => {
+    const revision = { id: "revision-1", post_id: "post-1", worker_source: "export default { fetch() { return new Response('<h1>Direct article</h1>') } }", created_by: "owner", created_at: "2030-01-01", published_at: "2030-01-02" };
+    const stub = { getEntrypoint: () => ({ fetch: async () => new Response("<h1>Direct article</h1>", { headers: { "Content-Security-Policy": "default-src 'none'" } }) }) };
+    const dynamicEnv = {
+      DB: { prepare: () => ({ bind: () => ({ first: async () => revision }) }) },
+      SKILL_LOADER: { get: () => stub },
+      ASSETS: { fetch: async () => new Response("SPA") },
+    } as unknown as Env;
+    const dynamic = await app.request("https://portfolio.example.com/blog/direct-article", {}, dynamicEnv);
+    expect(dynamic.status).toBe(200);
+    expect(await dynamic.text()).toContain("Direct article");
+    expect(dynamic.headers.get("Content-Security-Policy")).toBeNull();
+
+    const standardEnv = {
+      DB: { prepare: () => ({ bind: () => ({ first: async () => null }) }) },
+      ASSETS: { fetch: async () => new Response("SPA fallback") },
+    } as unknown as Env;
+    const standard = await app.request("https://portfolio.example.com/blog/standard-article", {}, standardEnv);
+    expect(await standard.text()).toBe("SPA fallback");
+    const rejected = await app.request("https://portfolio.example.com/blog/direct-article", { method: "POST" }, dynamicEnv);
+    expect(rejected.status).toBe(405);
   });
 
   it("requires a persistent workspace before a consultation can be booked", async () => {
@@ -309,19 +332,22 @@ describe("agent controls", () => {
     ]));
   });
 
-  it("loads a published blog through a versioned isolated Dynamic Worker", async () => {
+  it("loads a published blog through a versioned Dynamic Worker and upgrades external links", async () => {
     let workerId = "";
     let loadedCode: WorkerLoaderWorkerCode | undefined;
-    const stub = { getEntrypoint: () => ({ fetch: async () => new Response("<h1>Dynamic article</h1>") }) };
+    const stub = { getEntrypoint: () => ({ fetch: async () => new Response("<!doctype html><html><head></head><body><a href=\"https://example.com/docs\">Docs</a></body></html>") }) };
     const loader = {
       get: (id: string, callback: () => WorkerLoaderWorkerCode) => { workerId = id; loadedCode = callback(); return stub; },
       load: () => stub,
     } as unknown as WorkerLoader;
-    const response = await renderDynamicBlog(loader, { id: "revision-1", postId: "post-1", workerSource: "export default { fetch() { return new Response('ok') } }", createdBy: "owner", createdAt: "2030-01-01", publishedAt: "2030-01-01" }, new Request("https://portfolio.example.com/api/blog-runtime/post"), true);
+    const value = { id: "revision-1", postId: "post-1", workerSource: "export default { fetch() { return new Response('ok') } }", createdBy: "owner", createdAt: "2030-01-01", publishedAt: "2030-01-01" };
+    const response = await renderDynamicBlog(loader, value, new Request("https://portfolio.example.com/blog/post"), "direct-public");
     expect(workerId).toBe("blog:post-1:revision-1");
     expect(loadedCode?.globalOutbound).toBeNull();
-    expect(response.headers.get("Content-Security-Policy")).toContain("connect-src 'none'");
+    expect(response.headers.get("Content-Security-Policy")).toBeNull();
     expect(response.headers.get("Cache-Control")).toContain("public");
+    const embedded = await renderDynamicBlog(loader, value, new Request("https://portfolio.example.com/api/blog-runtime/post"), "embedded-public");
+    expect(embedded.headers.get("Content-Security-Policy")).toContain("connect-src 'none'");
   });
 
   it("rejects invalid agent-created availability before accessing D1", async () => {

@@ -73,7 +73,8 @@ Generated or downloaded directories such as `node_modules/`, `dist/`, and `.wran
 | `GET` | `/api/health` | Verify D1 and report configured services |
 | `GET` | `/api/content`, `/api/content/:slug` | Read published portfolio content |
 | `GET` | `/api/blog`, `/api/blog/:slug` | Read published local article metadata |
-| `GET` | `/api/blog-runtime/:slug` | Run one published dynamic article inside its sandboxed iframe |
+| `GET` | `/blog/:slug` | Serve a published dynamic article as its full page, or fall through to the SPA for a standard article |
+| `GET` | `/api/blog-runtime/:slug` | Legacy embedded runtime for published dynamic articles |
 | `POST` | `/api/chat` | Stateless anonymous portfolio answer |
 | `POST` | `/api/handoff` | Consent-based creation of a durable visitor workspace |
 | `GET` | `/api/calendar/slots` | List open consultation times |
@@ -140,7 +141,7 @@ npm run deploy
 - Persistent storage begins only after explicit consent and contact validation.
 - Consultation booking requires an active persistent workspace; the booking route reads name, email, and topic from D1 rather than accepting browser-supplied identity fields.
 - Transactional email is invoked only by fixed handoff and booking behavior; agents do not receive a generic email tool.
-- AI-authored dynamic blogs receive no bindings or outbound network access, run under CPU/subrequest limits, and are displayed only in sandboxed iframes without same-origin privileges.
+- AI-authored dynamic blog Workers receive no application bindings or outbound Worker network access and run under CPU/subrequest limits. Published dynamic HTML is served directly from `/blog/:slug` on the portfolio origin without an iframe or browser CSP; treat approved dynamic source as trusted demo content. Admin draft previews remain sandboxed.
 - Visitor-to-owner messages bypass model inference.
 - Workspace skill allowlists are checked by server-side tool implementations, not only by the UI.
 - Cloudflare Computer and Worker Loader are preview technologies. Commands execute in an isolated Worker Shell with a bounded command set and timeout.
