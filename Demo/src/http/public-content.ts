@@ -15,9 +15,33 @@ import { renderDynamicBlog } from "../platform/dynamic-blog-runtime";
 import { loadWorkspaceSnapshot } from "../features/workspaces/service";
 import { adminEmail } from "./auth";
 
+const legacyTechSalesParts = [
+  "what-is-b2b-tech-sales",
+  "tech-sales-team-roles",
+  "north-america-tech-sales-reality-pay-quota-pressure",
+  "who-is-suited-for-tech-sales",
+  "why-few-first-generation-chinese-in-north-american-tech-sales",
+  "how-to-enter-tech-sales",
+  "what-is-a-bdr-and-how-to-become-an-ae",
+  "tech-sales-career-path-from-bdr-to-enterprise-ae",
+  "career-options-after-tech-sales",
+  "how-to-prepare-for-a-tech-sales-interview",
+  "account-executive-vs-sales-engineer",
+  "moving-from-enterprise-ae-to-sales-engineer",
+  "a-day-week-and-quarter-in-tech-sales",
+  "how-to-become-a-consistently-successful-ae",
+  "how-a-tech-sales-pipeline-works",
+  "how-to-find-enterprise-tech-sales-customers",
+  "enterprise-customer-engagement-in-north-america",
+  "how-an-enterprise-tech-sales-deal-gets-done",
+];
+
 export function registerPublicContentRoutes(app: Hono<{ Bindings: Env }>) {
   app.on(["GET", "HEAD"], "/blog/:slug", async (c) => {
-    const value = await getPublishedDynamicBlog(c.env.DB, c.req.param("slug"));
+    const slug = c.req.param("slug");
+    const legacyPart = legacyTechSalesParts.indexOf(slug);
+    if (legacyPart >= 0) return c.redirect(`/blog/tech-sales-chinese-guide#guide-part-${String(legacyPart + 1).padStart(2, "0")}`, 301);
+    const value = await getPublishedDynamicBlog(c.env.DB, slug);
     if (!value) return c.env.ASSETS.fetch(c.req.raw);
     return renderDynamicBlog(c.env.SKILL_LOADER, value, c.req.raw, "direct-public");
   });

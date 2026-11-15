@@ -68,6 +68,12 @@ describe("API boundaries", () => {
     expect(response.status).toBe(403);
   });
 
+  it("redirects the former Tech Sales articles to their matching guide sections", async () => {
+    const response = await app.request("https://portfolio.example.com/blog/account-executive-vs-sales-engineer", {}, {} as Env);
+    expect(response.status).toBe(301);
+    expect(response.headers.get("Location")).toBe("/blog/tech-sales-chinese-guide#guide-part-11");
+  });
+
   it("serves approved dynamic articles directly and falls standard articles through to the SPA", async () => {
     const revision = { id: "revision-1", post_id: "post-1", worker_source: "export default { fetch() { return new Response('<h1>Direct article</h1>') } }", created_by: "owner", created_at: "2030-01-01", published_at: "2030-01-02" };
     const stub = { getEntrypoint: () => ({ fetch: async () => new Response("<h1>Direct article</h1>", { headers: { "Content-Security-Policy": "default-src 'none'" } }) }) };
