@@ -19,15 +19,15 @@ export function createVisitorConsultationTools(env: Pick<Env, "DB" | "NOTIFICATI
   ] as const;
 }
 
-export function createOwnerConsultationTools(env: Pick<Env, "DB" | "NOTIFICATION_EMAIL" | "PUBLIC_URL" | "MEETING_URL">) {
+export function createOwnerConsultationTools(env: Pick<Env, "DB" | "NOTIFICATION_EMAIL" | "PUBLIC_URL" | "MEETING_URL">, workspaceId: string) {
   return [
     defineTool({ name: "admin_list_calendar", description: "List upcoming consultation availability and confirmed bookings, including visitor details. This is private owner-only calendar data.", parameters: Type.Object({}), replay: "safe", execute: async () => output(await listCalendar(env.DB)) }),
     defineTool({ name: "admin_create_calendar_slot", description: "Add one bookable consultation time after Oskar confirms the exact start and end. Use ISO 8601 timestamps with an explicit timezone. This creates availability only; it does not confirm a booking or send an invitation.", parameters: Type.Object({ startsAt: Type.String(), endsAt: Type.String() }), execute: async ({ startsAt, endsAt }) => output(await createSlot(env.DB, startsAt, endsAt)) }),
     defineTool({
-      name: "admin_book_consultation_for_workspace", description: "Book one open consultation slot for the server-verified guest in a persistent workspace after Oskar and the guest have explicitly confirmed the exact time. Call admin_list_calendar first and use the exact slot ID and current workspace ID. Guest name and email are always loaded from D1, never from model arguments. This immediately confirms the booking and sends notifications.",
-      parameters: Type.Object({ slotId: Type.String(), workspaceId: Type.String(), topic: Type.Optional(Type.String()) }),
+      name: "admin_book_consultation_for_workspace", description: "Book one open consultation slot for the server-verified guest in this persistent workspace after Oskar and the guest have explicitly confirmed the exact time. Call admin_list_calendar first and use the exact slot ID. The workspace and guest identity are bound by the server, never supplied by the model. This immediately confirms the booking and sends notifications.",
+      parameters: Type.Object({ slotId: Type.String(), topic: Type.Optional(Type.String()) }),
       execute: async (args) => {
-        const value = await createWorkspaceConsultationBooking(env.DB, args);
+        const value = await createWorkspaceConsultationBooking(env.DB, { ...args, workspaceId });
         const notifications = await sendConsultationBookingNotifications(env, value);
         return output({ booking: value, meetingUrl: env.MEETING_URL, calendarUrl: `/api/calendar/bookings/${value.id}/calendar.ics`, confirmationEmail: notifications.visitor, ownerNotification: notifications.owner, reminder: "The calendar download includes the Google Meet link and a 24-hour reminder." });
       },

@@ -330,8 +330,8 @@ describe("agent controls", () => {
   });
 
   it("gives the owner agent consultation calendar management tools", () => {
-    const names = createOwnerTools({ DB: {} as D1Database, NOTIFICATION_EMAIL: {} as SendEmail, PUBLIC_URL: "https://portfolio.example.com", MEETING_URL: "https://meet.example.com/room", LEARNING_BLOG_DRAFT: {} as Service }).map((tool) => tool.name);
-    expect(names).toEqual(expect.arrayContaining([
+    const tools = createOwnerTools({ DB: {} as D1Database, NOTIFICATION_EMAIL: {} as SendEmail, PUBLIC_URL: "https://portfolio.example.com", MEETING_URL: "https://meet.example.com/room", LEARNING_BLOG_DRAFT: {} as Service }, "workspace-1");
+    expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining([
       "admin_list_calendar",
       "admin_create_calendar_slot",
       "admin_book_consultation_for_workspace",
@@ -342,6 +342,9 @@ describe("agent controls", () => {
       "admin_list_dynamic_blog_revisions",
       "admin_publish_dynamic_blog",
     ]));
+    const bookingTool = tools.find((tool) => tool.name === "admin_book_consultation_for_workspace");
+    expect(bookingTool?.parameters.properties).toHaveProperty("slotId");
+    expect(bookingTool?.parameters.properties).not.toHaveProperty("workspaceId");
   });
 
   it("loads the owner-assisted booking identity from the persistent workspace", async () => {

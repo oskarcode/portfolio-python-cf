@@ -68,7 +68,7 @@ export class PortfolioSession extends DurableObject<Env> {
     const storage = await openDurableObjectSqliteStorage(this.ctx.storage);
     const models = createPortfolioModels(this.env);
     const publicTools = createPortfolioTools(this.env);
-    const ownerTools = createOwnerTools(this.env);
+    const ownerTools = createOwnerTools(this.env, this.#workspaceId);
     const skillHub = this.env.SKILL_HUB.getByName("global");
     const allowedSkills = () => this.#attachedSkillSlugs();
     const visitorSkillTools = createSkillTools(skillHub, "visitor", false, allowedSkills);

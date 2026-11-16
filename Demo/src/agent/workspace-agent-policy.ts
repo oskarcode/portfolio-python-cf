@@ -17,7 +17,7 @@ export type WorkspaceAgentPolicyCallbacks = {
 
 export async function buildWorkspaceAgentPolicy(env: Env, workspaceId: string, owner: boolean, callbacks: WorkspaceAgentPolicyCallbacks) {
   const publicTools = createPortfolioTools(env);
-  const ownerTools = createOwnerTools(env);
+  const ownerTools = createOwnerTools(env, workspaceId);
   const skillHub = env.SKILL_HUB.getByName("global");
   const [capabilities, managed, visitor] = await Promise.all([
     workspaceCapabilities(env.DB, workspaceId), managedWorkspace(env.DB, workspaceId), workspaceRecord(env.DB, workspaceId),
