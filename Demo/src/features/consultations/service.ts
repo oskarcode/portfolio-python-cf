@@ -1,4 +1,6 @@
 import { cancelSlot, createBooking } from "../../data/calendar";
+import { workspaceRecord } from "../../data/leads";
+import { managedWorkspace, workspaceGuest } from "../../data/workspaces";
 import { notifyOwnerOfBooking, sendBookingCancellation, sendBookingConfirmation } from "../../platform/email";
 import type { CalendarBooking } from "../../shared/calendar";
 
@@ -6,6 +8,22 @@ export type BookingNotificationResult = { owner: "sent" | "failed"; visitor: "se
 
 export async function createConsultationBooking(db: D1Database, input: { slotId: string; workspaceId?: string | null; name: string; email: string; topic: string }): Promise<CalendarBooking> {
   return createBooking(db, input);
+}
+
+export async function consultationProfileForWorkspace(db: D1Database, workspaceId: string): Promise<{ name: string; email: string; topic: string }> {
+  const [managed, visitor] = await Promise.all([managedWorkspace(db, workspaceId), workspaceRecord(db, workspaceId)]);
+  if (managed?.status === "active") {
+    const guest = await workspaceGuest(db, workspaceId);
+    if (!guest) throw new Error("This workspace does not have a verified invited guest.");
+    return { name: guest.name, email: guest.email, topic: managed.purpose };
+  }
+  if (visitor?.workspaceStatus === "active") return { name: visitor.name, email: visitor.email, topic: visitor.intent };
+  throw new Error("A persistent active workspace with a server-verified guest is required.");
+}
+
+export async function createWorkspaceConsultationBooking(db: D1Database, input: { slotId: string; workspaceId: string; topic?: string }): Promise<CalendarBooking> {
+  const profile = await consultationProfileForWorkspace(db, input.workspaceId);
+  return createConsultationBooking(db, { slotId: input.slotId, workspaceId: input.workspaceId, name: profile.name, email: profile.email, topic: input.topic?.trim() || profile.topic });
 }
 
 export async function sendConsultationBookingNotifications(env: Pick<Env, "NOTIFICATION_EMAIL" | "PUBLIC_URL" | "MEETING_URL">, value: CalendarBooking, origin: string = env.PUBLIC_URL): Promise<BookingNotificationResult> {

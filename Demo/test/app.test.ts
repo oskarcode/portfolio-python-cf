@@ -13,6 +13,7 @@ import { deleteWorkspaceRecord } from "../src/data/leads";
 import { listAdminWorkspaces } from "../src/data/workspaces";
 import { messageText, PORTFOLIO_MODEL } from "../src/agent/harness";
 import { renderDynamicBlog } from "../src/platform/dynamic-blog-runtime";
+import { consultationProfileForWorkspace } from "../src/features/consultations/service";
 
 describe("API boundaries", () => {
   it("protects admin APIs when Cloudflare Access identity is absent", async () => {
@@ -300,11 +301,15 @@ describe("agent controls", () => {
     expect(VISITOR_PROMPT).toContain("external Google Calendar appointment schedule is retired");
     expect(VISITOR_PROMPT).toContain("Oskar is already a participant");
     expect(VISITOR_PROMPT).toContain("Never suggest “Add Oskar”");
+    expect(VISITOR_PROMPT).toContain("does not render a permanent consultation slot card");
+    expect(VISITOR_PROMPT).toContain("availability, not a confirmed meeting");
     expect(OWNER_PROMPT).toContain("private portfolio content agent");
     expect(OWNER_PROMPT).toContain("Never invent credentials");
     expect(OWNER_PROMPT).toContain("cancel either open availability or a confirmed booking");
     expect(OWNER_PROMPT).toContain("require Oskar's explicit confirmation");
-    expect(OWNER_PROMPT).toContain("always use admin_list_calendar");
+    expect(OWNER_PROMPT).toContain("always use admin_list_calendar first");
+    expect(OWNER_PROMPT).toContain("admin_book_consultation_for_workspace");
+    expect(OWNER_PROMPT).toContain("no permanent consultation card or booking button");
     expect(OWNER_PROMPT).toContain("external Google Calendar appointment schedule is retired");
   });
 
@@ -325,10 +330,11 @@ describe("agent controls", () => {
   });
 
   it("gives the owner agent consultation calendar management tools", () => {
-    const names = createOwnerTools({ DB: {} as D1Database, NOTIFICATION_EMAIL: {} as SendEmail, LEARNING_BLOG_DRAFT: {} as Service }).map((tool) => tool.name);
+    const names = createOwnerTools({ DB: {} as D1Database, NOTIFICATION_EMAIL: {} as SendEmail, PUBLIC_URL: "https://portfolio.example.com", MEETING_URL: "https://meet.example.com/room", LEARNING_BLOG_DRAFT: {} as Service }).map((tool) => tool.name);
     expect(names).toEqual(expect.arrayContaining([
       "admin_list_calendar",
       "admin_create_calendar_slot",
+      "admin_book_consultation_for_workspace",
       "admin_reschedule_calendar_slot",
       "admin_cancel_calendar_slot",
       "admin_save_dynamic_blog",
@@ -336,6 +342,18 @@ describe("agent controls", () => {
       "admin_list_dynamic_blog_revisions",
       "admin_publish_dynamic_blog",
     ]));
+  });
+
+  it("loads the owner-assisted booking identity from the persistent workspace", async () => {
+    const db = {
+      prepare: (sql: string) => ({ bind: () => ({ first: async () => {
+        if (sql.includes("FROM admin_workspaces")) return { id: "workspace-1", title: "Interview", purpose: "Cloudflare AE interview preparation", status: "active" };
+        if (sql.includes("FROM leads")) return null;
+        if (sql.includes("FROM workspace_members")) return { display_name: "Jingtu", email: "verified@example.com", invitation_status: "sent", joined_at: "2030-01-01" };
+        return null;
+      } }) }),
+    } as unknown as D1Database;
+    await expect(consultationProfileForWorkspace(db, "workspace-1")).resolves.toEqual({ name: "Jingtu", email: "verified@example.com", topic: "Cloudflare AE interview preparation" });
   });
 
   it("loads a published blog through a versioned Dynamic Worker and upgrades external links", async () => {

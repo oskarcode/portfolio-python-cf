@@ -8,6 +8,6 @@ export function createPortfolioTools(env: Pick<Env, "DB" | "NOTIFICATION_EMAIL" 
   return [...createPortfolioReadingTools(env.DB), ...createVisitorConsultationTools(env)] as const;
 }
 
-export function createOwnerTools(env: Pick<Env, "DB" | "NOTIFICATION_EMAIL" | "LEARNING_BLOG_DRAFT">) {
+export function createOwnerTools(env: Pick<Env, "DB" | "NOTIFICATION_EMAIL" | "PUBLIC_URL" | "MEETING_URL" | "LEARNING_BLOG_DRAFT">) {
   return [...createContentTools(env.DB), ...createDynamicBlogTools(env.DB), createLearningBlogTool(env), ...createOwnerConsultationTools(env)] as const;
 }
