@@ -41,10 +41,11 @@ export function Blog() {
     <section className="blog-hero"><span className="eyebrow">WRITING & NOTES</span><h1>Technical ideas made practical.</h1><p>Practical writing in English and Chinese about Cloudflare, cloud architecture, security, AI agents, solutions engineering, and Tech Sales.</p></section>
     <section className="blog-grid" aria-label="Published articles">{posts.map((post, index) => {
       const isChinese = /[\u3400-\u9fff]/.test(`${post.title} ${post.excerpt ?? ""}`);
-      return <a className="blog-card" href={`/blog/${post.slug}`} key={post.id} lang={isChinese ? "zh-CN" : undefined}>
+      const opensOnMedium = post.source === "medium" && Boolean(post.sourceUrl);
+      return <a className="blog-card" href={opensOnMedium ? post.sourceUrl! : `/blog/${post.slug}`} target={opensOnMedium ? "_blank" : undefined} rel={opensOnMedium ? "noreferrer" : undefined} key={post.id} lang={isChinese ? "zh-CN" : undefined}>
         <span className="post-index">{String(index + 1).padStart(2, "0")}</span>
         <div className="blog-card-content"><div className="blog-card-tags"><span className="blog-language">{isChinese ? "中文" : "English"}</span>{post.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}</div><h2>{post.title}</h2><p>{post.excerpt}</p></div>
-        <div className="blog-card-action">{post.publishedAt && <time>{new Date(post.publishedAt).toLocaleDateString(isChinese ? "zh-CN" : "en", { year: "numeric", month: "short", day: "numeric" })}</time>}<span className="read-more">Read article <b>→</b></span></div>
+        <div className="blog-card-action">{post.publishedAt && <time>{new Date(post.publishedAt).toLocaleDateString(isChinese ? "zh-CN" : "en", { year: "numeric", month: "short", day: "numeric" })}</time>}<span className="read-more">{opensOnMedium ? "Read on Medium" : "Read article"} <b>{opensOnMedium ? "↗" : "→"}</b></span></div>
       </a>;
     })}</section>
   </Layout>;
