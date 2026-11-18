@@ -15,6 +15,13 @@ import { renderDynamicBlog } from "../platform/dynamic-blog-runtime";
 import { loadWorkspaceSnapshot } from "../features/workspaces/service";
 import { adminEmail } from "./auth";
 
+const durableObjectsHubRedirects: Record<string, string> = {
+  "cloudflare-agent-premises-do-dynamic-workers-facets": "three-premises",
+  "building-a-multiperson-chat-agent-with-pi-durable-on-cloudflare-workers": "shared-ai-room",
+  "what-i-learned-deep-reading-the-pi-durable-agent-harness": "pi-durable-harness",
+  "inside-cloudflare-os-agent-architecture": "cloudflare-os",
+};
+
 const legacyTechSalesParts = [
   "what-is-b2b-tech-sales",
   "tech-sales-team-roles",
@@ -39,6 +46,8 @@ const legacyTechSalesParts = [
 export function registerPublicContentRoutes(app: Hono<{ Bindings: Env }>) {
   app.on(["GET", "HEAD"], "/blog/:slug", async (c) => {
     const slug = c.req.param("slug");
+    const durableObjectsChapter = durableObjectsHubRedirects[slug];
+    if (durableObjectsChapter) return c.redirect(`/blog/cloudflare-durable-objects#${durableObjectsChapter}`, 301);
     const legacyPart = legacyTechSalesParts.indexOf(slug);
     if (legacyPart >= 0) return c.redirect(`/blog/tech-sales-chinese-guide#guide-part-${String(legacyPart + 1).padStart(2, "0")}`, 301);
     const value = await getPublishedDynamicBlog(c.env.DB, slug);
