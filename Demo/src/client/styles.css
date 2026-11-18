@@ -424,7 +424,9 @@ body:has(.beacon-portfolio) .site-nav a.primary { background:#f3eee4; color:#111
 .cp-syllabus-summary { padding:32px!important; border:1px solid rgba(246,130,31,.28)!important; border-radius:12px; background:radial-gradient(circle at 0 50%,rgba(246,130,31,.14),transparent 45%),rgba(255,255,255,.02); }
 .cp-syllabus-summary h2 { margin-bottom:9px!important; }
 .cp-syllabus-summary p { max-width:690px; margin:0 0 20px; color:var(--muted); }
+.cp-teaching-actions { display:flex; flex-wrap:wrap; gap:9px; }
 .cp-syllabus-summary a { min-height:43px; padding:0 14px; display:inline-flex; align-items:center; border:1px solid rgba(246,130,31,.45); border-radius:7px; background:#f6821f; color:#160d06; font-size:10px; font-weight:800; }
+.cp-syllabus-summary .cp-teaching-actions a+a { border-color:rgba(255,255,255,.2); background:#11161d; color:#f2ede4; }
 body:has(.cp-public-page) .site-header { height:80px; }
 body:has(.cp-public-page) .site-nav a { min-height:42px; padding-inline:12px; font-size:11px; }
 .cp-public-page .cp-beacon-hero { min-height:calc(100svh - 80px); }
