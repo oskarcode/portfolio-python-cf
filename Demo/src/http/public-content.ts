@@ -51,8 +51,10 @@ export function registerPublicContentRoutes(app: Hono<{ Bindings: Env }>) {
     const legacyPart = legacyTechSalesParts.indexOf(slug);
     if (legacyPart >= 0) return c.redirect(`/blog/tech-sales-chinese-guide#guide-part-${String(legacyPart + 1).padStart(2, "0")}`, 301);
     const value = await getPublishedDynamicBlog(c.env.DB, slug);
-    if (!value) return c.env.ASSETS.fetch(c.req.raw);
-    return renderDynamicBlog(c.env.SKILL_LOADER, value, c.req.raw, "direct-public");
+    if (value) return renderDynamicBlog(c.env.SKILL_LOADER, value, c.req.raw, "direct-public");
+    const legacyMedium = await c.env.DB.prepare("SELECT id FROM blog_posts WHERE slug = ? AND source = 'medium' AND status = 'archived'").bind(slug).first<{ id: string }>();
+    if (legacyMedium) return c.redirect(`/blog/medium-writing#${legacyMedium.id}`, 301);
+    return c.env.ASSETS.fetch(c.req.raw);
   });
   app.all("/blog/:slug", (c) => c.body(null, 405, { Allow: "GET, HEAD" }));
 
