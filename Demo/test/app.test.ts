@@ -75,10 +75,13 @@ describe("API boundaries", () => {
     expect(response.headers.get("Location")).toBe("/blog/tech-sales-chinese-guide#guide-part-11");
   });
 
-  it("redirects former Durable Objects articles to their topic-hub chapters", async () => {
-    const response = await app.request("https://portfolio.example.com/blog/what-i-learned-deep-reading-the-pi-durable-agent-harness", {}, {} as Env);
-    expect(response.status).toBe(301);
-    expect(response.headers.get("Location")).toBe("/blog/cloudflare-durable-objects#pi-durable-harness");
+  it("redirects former standalone articles to their topic-hub chapters", async () => {
+    const durableObjects = await app.request("https://portfolio.example.com/blog/what-i-learned-deep-reading-the-pi-durable-agent-harness", {}, {} as Env);
+    expect(durableObjects.status).toBe(301);
+    expect(durableObjects.headers.get("Location")).toBe("/blog/cloudflare-durable-objects#pi-durable-harness");
+    const piToolkit = await app.request("https://portfolio.example.com/blog/what-i-learned-reading-the-pi-source-code", {}, {} as Env);
+    expect(piToolkit.status).toBe(301);
+    expect(piToolkit.headers.get("Location")).toBe("/blog/pi-agent-toolkit#pi-source-code");
   });
 
   it("redirects archived Medium posts to their exact library entries", async () => {
@@ -327,6 +330,9 @@ describe("agent controls", () => {
     expect(OWNER_PROMPT).toContain("admin_book_consultation_for_workspace");
     expect(OWNER_PROMPT).toContain("no permanent consultation card or booking button");
     expect(OWNER_PROMPT).toContain("external Google Calendar appointment schedule is retired");
+    expect(OWNER_PROMPT).toContain("topic-first by default");
+    expect(OWNER_PROMPT).toContain("closest coherent topic hub");
+    expect(OWNER_PROMPT).toContain("Medium Writing Library");
   });
 
   it("defines the default persistent-workspace consultation onboarding skill", () => {
