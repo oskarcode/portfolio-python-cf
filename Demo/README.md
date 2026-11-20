@@ -37,7 +37,7 @@ Anonymous chat sends bounded browser history through a request-scoped Pi harness
 | --- | --- |
 | Cloudflare Workers + Hono | HTTP API, validation, routing, and error mapping |
 | React + Vite + Static Assets | Website, blog, visitor chat, admin workspace, and Skill Hub |
-| Workers AI + AI Gateway | GLM 5.2 inference, web search, and web-page conversion |
+| Kimi K3.1 Pro + AI Gateway | Moonshot AI inference through Cloudflare AI Gateway, web search, and web-page conversion |
 | Pi harness | Ephemeral anonymous turns plus durable workspace transcripts, tool execution, tasks, and recovery |
 | Durable Objects SQLite | One persistent `PortfolioSession` per workspace and one global `SkillHub` |
 | D1 | Portfolio content, posts, revisions, leads, invited workspace members, workspace catalog records, and capability attachments |

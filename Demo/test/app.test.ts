@@ -11,7 +11,7 @@ import { createScheduleTools } from "../src/agent/scheduling";
 import { cancelSlot, createSlot } from "../src/data/calendar";
 import { deleteWorkspaceRecord } from "../src/data/leads";
 import { listAdminWorkspaces } from "../src/data/workspaces";
-import { messageText, PORTFOLIO_MODEL } from "../src/agent/harness";
+import { createPortfolioModels, messageText, PORTFOLIO_MODEL, PORTFOLIO_MODEL_PROVIDER } from "../src/agent/harness";
 import { renderDynamicBlog } from "../src/platform/dynamic-blog-runtime";
 import { consultationProfileForWorkspace } from "../src/features/consultations/service";
 
@@ -304,8 +304,11 @@ describe("transactional notifications", () => {
 });
 
 describe("agent controls", () => {
-  it("shares the Pi model and provider-neutral text extraction across agent modes", () => {
-    expect(PORTFOLIO_MODEL).toBe("@cf/zai-org/glm-5.2");
+  it("shares Kimi K3.1 Pro and provider-neutral text extraction across agent modes", () => {
+    expect(PORTFOLIO_MODEL_PROVIDER).toBe("cloudflare");
+    expect(PORTFOLIO_MODEL).toBe("moonshotai/kimi-k3.1-pro");
+    const models = createPortfolioModels({ AI: {} as Ai, AI_GATEWAY_ID: "portfolio-chat" });
+    expect(models.getModel(PORTFOLIO_MODEL_PROVIDER, PORTFOLIO_MODEL)?.name).toBe("Kimi K3.1 Pro");
     expect(messageText([{ type: "text", text: "ephemeral answer" }])).toBe("ephemeral answer");
   });
 

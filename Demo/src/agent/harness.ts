@@ -1,14 +1,28 @@
 // Application ownership: shared Pi model registration for ephemeral and durable portfolio agents.
 import { createModels } from "@earendil-works/pi-ai/models";
+import { getBuiltinModel } from "@earendil-works/pi-ai/providers/all";
 import { createAI } from "agents/models/pi-ai";
 
-export const PORTFOLIO_MODEL = "@cf/zai-org/glm-5.2";
+export const PORTFOLIO_MODEL_PROVIDER = "cloudflare";
+export const PORTFOLIO_MODEL = "moonshotai/kimi-k3.1-pro";
 
-/** Register the Cloudflare Workers AI provider with the portfolio's AI Gateway. */
+/** Register Kimi K3.1 Pro through the portfolio's Cloudflare AI Gateway binding. */
 export function createPortfolioModels(env: Pick<Env, "AI" | "AI_GATEWAY_ID">) {
   const models = createModels();
-  const workersAI = createAI({ binding: env.AI, id: env.AI_GATEWAY_ID });
-  models.setProvider(workersAI.provider);
+  const gateway = createAI({ binding: env.AI, id: env.AI_GATEWAY_ID });
+  const kimi = {
+    ...getBuiltinModel("moonshotai", "kimi-k3"),
+    id: PORTFOLIO_MODEL,
+    name: "Kimi K3.1 Pro",
+    provider: PORTFOLIO_MODEL_PROVIDER,
+    api: "cloudflare-ai" as const,
+    cost: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 0 },
+  };
+  models.setProvider({
+    ...gateway.provider,
+    getModels: () => [kimi],
+    getAllModels: () => [kimi],
+  });
   return models;
 }
 
