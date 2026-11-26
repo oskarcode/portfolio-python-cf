@@ -14,6 +14,7 @@ import { listAdminWorkspaces } from "../src/data/workspaces";
 import { createPortfolioModels, messageText, PORTFOLIO_MODEL, PORTFOLIO_MODEL_PROVIDER } from "../src/agent/harness";
 import { renderDynamicBlog } from "../src/platform/dynamic-blog-runtime";
 import { consultationProfileForWorkspace } from "../src/features/consultations/service";
+import { createWebTools } from "../src/platform/web-tools";
 
 describe("API boundaries", () => {
   it("protects admin APIs when Cloudflare Access identity is absent", async () => {
@@ -312,8 +313,22 @@ describe("agent controls", () => {
     expect(messageText([{ type: "text", text: "ephemeral answer" }])).toBe("ephemeral answer");
   });
 
+  it("registers bounded Chromium rendering alongside search and plain fetching", async () => {
+    const browser = {
+      quickAction: async () => Response.json({ success: true, result: "# Rendered page" }),
+    } as unknown as BrowserRun;
+    const tools = createWebTools({ AI: {} as Ai, AI_GATEWAY_ID: "portfolio-chat", BROWSER: browser });
+    expect(tools.map((tool) => tool.name)).toEqual(["web_search", "web_fetch", "browser_render_page"]);
+    const render = tools.at(-1)!;
+    expect(render.description).toContain("cannot bypass login");
+    const result = await render.execute({ url: "https://example.com/profile" }, undefined as never, undefined as never);
+    expect(JSON.stringify(result)).toContain("# Rendered page");
+    await expect(render.execute({ url: "http://127.0.0.1/private" }, undefined as never, undefined as never)).rejects.toThrow("IP-literal hosts");
+  });
+
   it("keeps visitor and owner responsibilities separate", () => {
     expect(VISITOR_PROMPT).toContain("Never ask for personal information");
+    expect(VISITOR_PROMPT).toContain("use browser_render_page after web_fetch is blocked");
     expect(VISITOR_PROMPT).toContain("use the same language as the visitor's latest user-authored message");
     expect(VISITOR_PROMPT).toContain("Do not assume English, Chinese, or any other default");
     expect(VISITOR_PROMPT).toContain("Simplified Chinese for Simplified Chinese and Traditional Chinese for Traditional Chinese");
@@ -336,6 +351,7 @@ describe("agent controls", () => {
     expect(OWNER_PROMPT).toContain("topic-first by default");
     expect(OWNER_PROMPT).toContain("closest coherent topic hub");
     expect(OWNER_PROMPT).toContain("Medium Writing Library");
+    expect(OWNER_PROMPT).toContain("use browser_render_page when it is available");
   });
 
   it("defines the default persistent-workspace consultation onboarding skill", () => {

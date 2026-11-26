@@ -1,6 +1,6 @@
 # Cloudflare Portfolio Workspace
 
-A Cloudflare-native professional portfolio that combines a technical website, local blog, private visitor chat, consent-based durable collaboration, an Access-protected admin workspace, and a Computer-backed skill system. It demonstrates how Workers, D1, Durable Objects, Workers AI, AI Gateway, Static Assets, R2, Access, and Worker Loader can operate as one maintainable application.
+A Cloudflare-native professional portfolio that combines a technical website, local blog, private visitor chat, consent-based durable collaboration, an Access-protected admin workspace, and a Computer-backed skill system. It demonstrates how Workers, D1, Durable Objects, Workers AI, AI Gateway, Browser Run, Static Assets, R2, Access, and Worker Loader can operate as one maintainable application.
 
 ## What It Does
 
@@ -37,7 +37,8 @@ Anonymous chat sends bounded browser history through a request-scoped Pi harness
 | --- | --- |
 | Cloudflare Workers + Hono | HTTP API, validation, routing, and error mapping |
 | React + Vite + Static Assets | Website, blog, visitor chat, admin workspace, and Skill Hub |
-| Kimi K3.1 Pro + AI Gateway | Moonshot AI inference through Cloudflare AI Gateway, web search, and web-page conversion |
+| Kimi K3.1 Pro + AI Gateway | Moonshot AI inference through Cloudflare AI Gateway, web search, and plain page fetching |
+| Browser Run | Chromium-rendered Markdown for authorized agents when public pages require JavaScript |
 | Pi harness | Ephemeral anonymous turns plus durable workspace transcripts, tool execution, tasks, and recovery |
 | Durable Objects SQLite | One persistent `PortfolioSession` per workspace and one global `SkillHub` |
 | D1 | Portfolio content, posts, revisions, leads, invited workspace members, workspace catalog records, and capability attachments |
