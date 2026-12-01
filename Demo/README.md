@@ -1,6 +1,6 @@
 # Cloudflare Portfolio Workspace
 
-A Cloudflare-native professional portfolio that combines a technical website, local blog, private visitor chat, consent-based durable collaboration, an Access-protected admin workspace, and a Computer-backed skill system. It demonstrates how Workers, D1, Durable Objects, Workers AI, AI Gateway, Browser Run, Static Assets, R2, Access, and Worker Loader can operate as one maintainable application.
+A Cloudflare-native professional portfolio and domain service. The public Worker owns the website, published content, consultation calendar, transactional email, and calendar downloads. Persistent portfolio assistance now composes as a Portfolio Kind inside the separate Agent Orchestrator through a named Worker service binding; the original chat runtime remains experimental until cleanup.
 
 ## What It Does
 
@@ -20,48 +20,45 @@ A Cloudflare-native professional portfolio that combines a technical website, lo
 ## How It Works
 
 ```text
-Browser route
-  -> React view
-  -> typed client API
-  -> Hono Worker route
-  -> D1 / Pi Durable / Cloudflare Computer / Workers AI
-  -> JSON response
-  -> updated website, transcript, or admin workspace
+Public browser -> React/Hono portfolio Worker -> D1 content and calendar
+Agent Orchestrator Portfolio Kind -> PortfolioService RPC -> D1/email
+Agent Orchestrator Session -> persistent chat, skills, schedules, recovery
 ```
 
-Anonymous chat sends bounded browser history through a request-scoped Pi harness backed by `MemoryStorage`, then closes and discards that server-side state. A consented handoff creates a D1 lead and a named `PortfolioSession` Durable Object. Admin workspaces use the same agent framework with durable SQLite storage, while D1 controls which skills and tools are available in each workspace.
+`PortfolioService` is an internal named Worker entrypoint. It exposes bounded published-content search, open consultation times, idempotent booking with transactional email, and calendar administration. Agent Orchestrator derives booking identity and administrator authority from verified Access membership before calling it. Legacy anonymous and persistent demo chat routes remain available only until the new path is accepted and cleaned up.
 
 ## Technology Stack
 
-| Technology | Role |
-| --- | --- |
-| Cloudflare Workers + Hono | HTTP API, validation, routing, and error mapping |
-| React + Vite + Static Assets | Website, blog, visitor chat, admin workspace, and Skill Hub |
-| Kimi K3.1 Pro + AI Gateway | Moonshot AI inference through Cloudflare AI Gateway, web search, and plain page fetching |
-| Browser Run | Chromium-rendered Markdown for authorized agents when public pages require JavaScript |
-| Pi harness | Ephemeral anonymous turns plus durable workspace transcripts, tool execution, tasks, and recovery |
-| Durable Objects SQLite | One persistent `PortfolioSession` per workspace and one global `SkillHub` |
-| D1 | Portfolio content, posts, revisions, leads, invited workspace members, workspace catalog records, and capability attachments |
-| Cloudflare Computer + Worker Loader | Git-versioned skill execution and versioned Dynamic Worker blog frontends |
-| Durable Object alarms | One-time scheduled workspace instructions |
-| Cloudflare Access | Production authentication boundary for `/admin*` and `/api/admin/*` |
-| Cloudflare Email Service | Transactional owner alerts, visitor booking confirmations, and cancellation notices |
-| D1 calendar + Google Meet | Admin-managed availability, collision-safe booking and cancellation, fixed meeting room, and downloadable `.ics` reminders |
-| R2 | Bound media bucket reserved for portfolio uploads |
+| Technology                          | Role                                                                                                                         |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare Workers + Hono           | HTTP API, validation, routing, and error mapping                                                                             |
+| React + Vite + Static Assets        | Website, blog, visitor chat, admin workspace, and Skill Hub                                                                  |
+| Kimi K3.1 Pro + AI Gateway          | Moonshot AI inference through Cloudflare AI Gateway, web search, and plain page fetching                                     |
+| Browser Run                         | Chromium-rendered Markdown for authorized agents when public pages require JavaScript                                        |
+| Pi harness                          | Ephemeral anonymous turns plus durable workspace transcripts, tool execution, tasks, and recovery                            |
+| Durable Objects SQLite              | One persistent `PortfolioSession` per workspace and one global `SkillHub`                                                    |
+| D1                                  | Portfolio content, posts, revisions, leads, invited workspace members, workspace catalog records, and capability attachments |
+| Cloudflare Computer + Worker Loader | Git-versioned skill execution and versioned Dynamic Worker blog frontends                                                    |
+| Durable Object alarms               | One-time scheduled workspace instructions                                                                                    |
+| Cloudflare Access                   | Production authentication boundary for `/admin*` and `/api/admin/*`                                                          |
+| Cloudflare Email Service            | Transactional owner alerts, visitor booking confirmations, and cancellation notices                                          |
+| D1 calendar + Google Meet           | Admin-managed availability, collision-safe booking and cancellation, fixed meeting room, and downloadable `.ics` reminders   |
+| R2                                  | Bound media bucket reserved for portfolio uploads                                                                            |
 
 ## Project Structure
 
-| Path | Purpose |
-| --- | --- |
-| `src/app.ts` | All Hono HTTP routes and admin authorization middleware |
-| `src/agent/` | Shared Pi model setup, ephemeral anonymous harness, durable sessions, tools, web access, and scheduling |
-| `src/data/` | D1 repositories for content, posts, leads, and workspaces |
-| `src/skills/` | Cloudflare Computer Skill Hub, skill contracts, and agent tools |
-| `src/client/` | React views, components, typed API client, and styling |
-| `src/shared/types.ts` | Browser/Worker TypeScript contracts |
-| `migrations/` | Immutable D1 schema and content migrations |
-| `test/app.test.ts` | API-boundary and deterministic permission tests |
-| `wrangler.jsonc` | Worker bindings, Durable Object migrations, assets, and runtime variables |
+| Path                  | Purpose                                                                         |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `src/app.ts`          | Public-site Hono routes and admin authorization middleware                      |
+| `src/service/`        | Named `PortfolioService` RPC contract, validation, and bounded search           |
+| `src/agent/`          | Legacy experimental agent runtime pending cleanup after Orchestrator acceptance |
+| `src/data/`           | D1 repositories for content, posts, leads, and workspaces                       |
+| `src/skills/`         | Cloudflare Computer Skill Hub, skill contracts, and agent tools                 |
+| `src/client/`         | React views, components, typed API client, and styling                          |
+| `src/shared/types.ts` | Browser/Worker TypeScript contracts                                             |
+| `migrations/`         | Immutable D1 schema and content migrations                                      |
+| `test/app.test.ts`    | API-boundary and deterministic permission tests                                 |
+| `wrangler.jsonc`      | Worker bindings, Durable Object migrations, assets, and runtime variables       |
 
 Generated or downloaded directories such as `node_modules/`, `dist/`, and `.wrangler/` are reproducible and are not application source.
 
@@ -69,20 +66,20 @@ Generated or downloaded directories such as `node_modules/`, `dist/`, and `.wran
 
 ### Public routes
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/health` | Verify D1 and report configured services |
-| `GET` | `/api/content`, `/api/content/:slug` | Read published portfolio content |
-| `GET` | `/api/blog`, `/api/blog/:slug` | Read published local article metadata |
-| `GET` | `/blog/:slug` | Serve a published dynamic article as its full page, or fall through to the SPA for a standard article |
-| `GET` | `/api/blog-runtime/:slug` | Legacy embedded runtime for published dynamic articles |
-| `POST` | `/api/chat` | Stateless anonymous portfolio answer |
-| `POST` | `/api/handoff` | Consent-based creation of a durable visitor workspace |
-| `GET` | `/api/calendar/slots` | List open consultation times |
-| `POST` | `/api/calendar/bookings` | Reserve a time using verified details from an active persistent workspace |
-| `GET` | `/api/calendar/bookings/:id/calendar.ics` | Download the confirmed event with its 24-hour reminder |
-| `GET` | `/api/workspaces/:id` | Load an active capability URL workspace |
-| `POST` | `/api/workspaces/:id/messages` | Explicitly message Oskar or ask the workspace agent |
+| Method | Path                                      | Purpose                                                                                               |
+| ------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/health`                             | Verify D1 and report configured services                                                              |
+| `GET`  | `/api/content`, `/api/content/:slug`      | Read published portfolio content                                                                      |
+| `GET`  | `/api/blog`, `/api/blog/:slug`            | Read published local article metadata                                                                 |
+| `GET`  | `/blog/:slug`                             | Serve a published dynamic article as its full page, or fall through to the SPA for a standard article |
+| `GET`  | `/api/blog-runtime/:slug`                 | Legacy embedded runtime for published dynamic articles                                                |
+| `POST` | `/api/chat`                               | Stateless anonymous portfolio answer                                                                  |
+| `POST` | `/api/handoff`                            | Consent-based creation of a durable visitor workspace                                                 |
+| `GET`  | `/api/calendar/slots`                     | List open consultation times                                                                          |
+| `POST` | `/api/calendar/bookings`                  | Reserve a time using verified details from an active persistent workspace                             |
+| `GET`  | `/api/calendar/bookings/:id/calendar.ics` | Download the confirmed event with its 24-hour reminder                                                |
+| `GET`  | `/api/workspaces/:id`                     | Load an active capability URL workspace                                                               |
+| `POST` | `/api/workspaces/:id/messages`            | Explicitly message Oskar or ask the workspace agent                                                   |
 
 ### Access-protected admin routes
 
@@ -152,33 +149,33 @@ npm run deploy
 
 ## Customize It
 
-| Goal | Start here | Also verify |
-| --- | --- | --- |
-| Change portfolio copy or section layout | `src/client/views/Website.tsx`, D1 `site_sections` | `src/data/content.ts`, content-agent tools |
-| Change chat behavior | `src/agent/prompt.ts` | `src/agent/session.ts`, `src/client/views/Chat.tsx` |
-| Change consultation booking | `src/client/views/Chat.tsx`, `src/data/calendar.ts` | `src/app.ts`, `src/notifications/email.ts`, `src/calendar/ics.ts` |
-| Add an agent tool | `src/agent/tools.ts` | registration and permission selection in `src/agent/session.ts` |
-| Add a workspace integration | `src/data/workspaces.ts` | capability UI, D1 migration, session tool selection |
-| Change skill execution | `src/skills/hub.ts` | `src/skills/tools.ts`, Worker Loader binding |
-| Change admin workspace UX | `src/client/views/Admin.tsx` | corresponding calls in `src/client/api.ts` |
-| Change persistence schema | add a new file in `migrations/` | local and remote migration status |
-| Add recurring scheduling | `src/agent/scheduling.ts` | alarm reconciliation in `PortfolioSession` |
+| Goal                                    | Start here                                          | Also verify                                                       |
+| --------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------- |
+| Change portfolio copy or section layout | `src/client/views/Website.tsx`, D1 `site_sections`  | `src/data/content.ts`, content-agent tools                        |
+| Change chat behavior                    | `src/agent/prompt.ts`                               | `src/agent/session.ts`, `src/client/views/Chat.tsx`               |
+| Change consultation booking             | `src/client/views/Chat.tsx`, `src/data/calendar.ts` | `src/app.ts`, `src/notifications/email.ts`, `src/calendar/ics.ts` |
+| Add an agent tool                       | `src/agent/tools.ts`                                | registration and permission selection in `src/agent/session.ts`   |
+| Add a workspace integration             | `src/data/workspaces.ts`                            | capability UI, D1 migration, session tool selection               |
+| Change skill execution                  | `src/skills/hub.ts`                                 | `src/skills/tools.ts`, Worker Loader binding                      |
+| Change admin workspace UX               | `src/client/views/Admin.tsx`                        | corresponding calls in `src/client/api.ts`                        |
+| Change persistence schema               | add a new file in `migrations/`                     | local and remote migration status                                 |
+| Add recurring scheduling                | `src/agent/scheduling.ts`                           | alarm reconciliation in `PortfolioSession`                        |
 
 ## Troubleshooting
 
-| Symptom | Check |
-| --- | --- |
-| Admin redirects or returns 401 | Cloudflare Access application and policy for both admin path patterns |
+| Symptom                                           | Check                                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Admin redirects or returns 401                    | Cloudflare Access application and policy for both admin path patterns                 |
 | Workspace agent answers without a guest-safe tool | Check the workspace’s **Tools & skills** selections and `workspace_capabilities` rows |
-| Skill is unavailable | Skill enabled state, audience, and workspace attachment |
-| Computer command fails | `SKILL_LOADER`, `experimental` compatibility flag, command availability, and stderr |
-| Schedule never runs | Durable Object alarm state and `PortfolioSession.alarm()` logs |
-| Booking form does not appear | Booking-intent matching and `handoffPurpose` in `src/client/views/Chat.tsx` |
-| Booking is rejected | Confirm the workspace exists, is active, and the selected D1 slot remains open |
-| Confirmation email is missing | `NOTIFICATION_EMAIL`, Email Sending DNS, and structured `booking_*_failed` logs |
-| Content missing | Migration status and published rows returned by `/api/content` or `/api/blog` |
-| Type errors after binding changes | Run `npm run types`, then `npm run check` |
-| Deployment rejects a Durable Object change | Add a new immutable migration tag; never rewrite an applied tag |
+| Skill is unavailable                              | Skill enabled state, audience, and workspace attachment                               |
+| Computer command fails                            | `SKILL_LOADER`, `experimental` compatibility flag, command availability, and stderr   |
+| Schedule never runs                               | Durable Object alarm state and `PortfolioSession.alarm()` logs                        |
+| Booking form does not appear                      | Booking-intent matching and `handoffPurpose` in `src/client/views/Chat.tsx`           |
+| Booking is rejected                               | Confirm the workspace exists, is active, and the selected D1 slot remains open        |
+| Confirmation email is missing                     | `NOTIFICATION_EMAIL`, Email Sending DNS, and structured `booking_*_failed` logs       |
+| Content missing                                   | Migration status and published rows returned by `/api/content` or `/api/blog`         |
+| Type errors after binding changes                 | Run `npm run types`, then `npm run check`                                             |
+| Deployment rejects a Durable Object change        | Add a new immutable migration tag; never rewrite an applied tag                       |
 
 ## Official References
 
