@@ -208,17 +208,27 @@ export function Chat() {
    */
   const submit = (event: FormEvent) => { event.preventDefault(); void send(input); };
 
-  /** Send a bounded handoff invitation; the workspace is created only after Access verifies the email. */
+  /**
+   * Input:
+   * - The consented handoff or booking form submission event.
+   * Output:
+   * - A Promise that creates the workspace and optionally continues into availability.
+   * What this function does:
+   * - It imports the anonymous transcript, stores verified contact context, and replaces the URL.
+   */
   const createHandoff = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true);
     try {
       const transcript = messages.map(({ role, content }) => ({ role, content }));
       const result = await api.handoff({ ...contact, transcript, consent: true });
-      setMessages((value) => [...value, { role: "assistant", sender: "agent", senderName: "Portfolio Agent", content: `${result.message} The private workspace will include this conversation and will be shared with Oskar.` }]);
+      setWorkspaceId(result.workspaceId);
+      setBookingProfile({ name: contact.name, email: contact.email, topic: contact.intent });
+      history.replaceState(null, "", `/chat/${result.workspaceId}`);
+      setMessages((value) => [...value, { role: "assistant", sender: "agent", senderName: "Portfolio Agent", content: result.answer }]);
       setHandoff(false);
+      if (handoffPurpose === "booking") await showAvailability();
       setHandoffPurpose("collaboration");
-      bookingFlowRef.current = null;
-    } catch (error) { bookingFlowRef.current = null; alert(error instanceof Error ? error.message : "Could not send invitation"); }
+    } catch (error) { bookingFlowRef.current = null; alert(error instanceof Error ? error.message : "Could not create workspace"); }
     finally { setBusy(false); }
   };
 
@@ -234,6 +244,6 @@ export function Chat() {
         {workspaceId && <div className="recipient-switch" role="group" aria-label="Message recipient"><button type="button" className={recipient === "owner" ? "active" : ""} onClick={() => setRecipient("owner")}><strong>Message Oskar</strong><span>No agent response</span></button><button type="button" className={recipient === "agent" ? "active" : ""} onClick={() => setRecipient("agent")}><strong>Ask the agent</strong><span>Get an immediate answer</span></button></div>}
         <form className="composer" onSubmit={submit}><textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }} placeholder={workspaceId ? (recipient === "owner" ? "Write a message to Oskar…" : "Ask the portfolio agent…") : "Ask a question or describe what you need…"} rows={2}/><div>{workspaceId ? <button type="button" className="add-oskar" onClick={() => void navigator.clipboard.writeText(window.location.href)}>Copy workspace link</button> : <button type="button" className="add-oskar" onClick={() => { setHandoffPurpose("collaboration"); setHandoff(true); }}>+ Add Oskar</button>}<button className="send-button" disabled={busy || !input.trim()} aria-label="Send">↑</button></div></form>
       </section></div>
-    {handoff && <div className="modal-backdrop"><form className="handoff-modal" onSubmit={createHandoff}><button type="button" className="modal-close" onClick={() => setHandoff(false)}>×</button><span className="eyebrow">{handoffPurpose === "booking" ? "BOOK A SESSION" : "ADD OSKAR"}</span><h2>{handoffPurpose === "booking" ? "Continue securely to booking" : "Turn this into a shared workspace"}</h2><p>{handoffPurpose === "booking" ? "We’ll email you a secure link. After Cloudflare verifies the same email address, your conversation will open in a persistent workspace where you can view availability and book." : "We’ll email you a secure link. After Cloudflare verifies the same email address, this conversation will continue in a persistent workspace shared with Oskar."}</p><label>Name<input required value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })}/></label><label>Email<input required type="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })}/></label><label>Company <small>optional</small><input value={contact.company} onChange={(e) => setContact({ ...contact, company: e.target.value })}/></label><label>What would you like help with?<textarea required value={contact.intent} onChange={(e) => setContact({ ...contact, intent: e.target.value })}/></label><label className="consent"><input required type="checkbox"/> I consent to save and share this conversation with Oskar.</label><button className="button primary" disabled={busy}>Email secure invitation</button></form></div>}
+    {handoff && <div className="modal-backdrop"><form className="handoff-modal" onSubmit={createHandoff}><button type="button" className="modal-close" onClick={() => setHandoff(false)}>×</button><span className="eyebrow">{handoffPurpose === "booking" ? "BOOK A SESSION" : "ADD OSKAR"}</span><h2>{handoffPurpose === "booking" ? "Create your booking workspace" : "Turn this into a shared workspace"}</h2><p>{handoffPurpose === "booking" ? "Your details create a private persistent workspace before availability is shown. The same verified information will be used for your booking and confirmation email." : "Your conversation will become persistent and visible to Oskar. You can return with the private workspace link and choose whether each message goes to Oskar or the agent."}</p><label>Name<input required value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })}/></label><label>Email<input required type="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })}/></label><label>Company <small>optional</small><input value={contact.company} onChange={(e) => setContact({ ...contact, company: e.target.value })}/></label><label>What would you like help with?<textarea required value={contact.intent} onChange={(e) => setContact({ ...contact, intent: e.target.value })}/></label><label className="consent"><input required type="checkbox"/> I consent to save and share this conversation with Oskar.</label><button className="button primary" disabled={busy}>{handoffPurpose === "booking" ? "Continue to availability" : "Create shared workspace"}</button></form></div>}
   </div>;
 }

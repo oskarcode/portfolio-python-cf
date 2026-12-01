@@ -32,8 +32,6 @@
   "vars": {
     "AI_GATEWAY_ID": "portfolio-chat",
     "PUBLIC_URL": "https://portfolio-mission-control.oskarmansanqu.workers.dev",
-    "AGENT_ORCHESTRATOR_PORTFOLIO_URL": "https://portfolio-agent.oskarcode.com",
-    "AGENT_ORCHESTRATOR_ADMIN_URL": "https://agents.oskarcode.com",
     "MEETING_URL": "https://meet.google.com/fwx-veob-dom"
   },
   "d1_databases": [
