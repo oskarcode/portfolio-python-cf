@@ -1,4 +1,5 @@
 import type { CalendarBooking, CalendarSlot } from "../shared/calendar";
+import type { ChatMessage } from "../shared/chat";
 
 export type PortfolioSearchType = "all" | "section" | "article";
 
@@ -26,6 +27,18 @@ export interface PortfolioBookingInput {
   requesterEmail: string;
   topic: string;
   idempotencyKey: string;
+}
+
+export interface PortfolioInvitationClaim {
+  id: string;
+  workspaceId: string;
+  email: string;
+  name: string;
+  company: string | null;
+  intent: string;
+  transcript: readonly ChatMessage[];
+  status: "claiming" | "completed";
+  expiresAt: string;
 }
 
 export interface PortfolioBookingReceipt {

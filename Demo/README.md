@@ -6,8 +6,8 @@ A Cloudflare-native professional portfolio and domain service. The public Worker
 
 - Publishes a structured technical portfolio and ten-article local blog.
 - Answers anonymous portfolio questions without storing the browser conversation.
-- Converts a chat into a persistent visitor/Oskar/agent workspace only after explicit consent.
-- Creates a persistent workspace before consultation booking, then reuses its verified contact details for availability, confirmation email, Google Meet, and calendar reminders.
+- Converts a chat into a persistent visitor/Oskar/agent workspace only after explicit consent, an emailed invitation, and exact-email Cloudflare Access verification.
+- Preserves only a bounded visitor-visible transcript for handoff; Agent Orchestrator creates the Workspace before consultation booking and derives later booking identity from verified membership.
 - Gives the admin one chat interface for managed workspaces and visitor collaborations.
 - Lets Oskar create a workspace, invite a guest by email, and share a private capability URL with clear joining instructions.
 - Lists guest-safe tools and skills per workspace; only the Access-protected admin can change them, while invited guests can use approved capabilities without seeing management controls.
@@ -25,7 +25,7 @@ Agent Orchestrator Portfolio Kind -> PortfolioService RPC -> D1/email
 Agent Orchestrator Session -> persistent chat, skills, schedules, recovery
 ```
 
-`PortfolioService` is an internal named Worker entrypoint. It exposes bounded published-content search, open consultation times, idempotent booking with transactional email, and calendar administration. Agent Orchestrator derives booking identity and administrator authority from verified Access membership before calling it. Legacy anonymous and persistent demo chat routes remain available only until the new path is accepted and cleaned up.
+`PortfolioService` is an internal named Worker entrypoint. It exposes bounded published-content search, open consultation times, idempotent booking with transactional email, calendar administration, and exact-email invitation claim/completion. Agent Orchestrator derives booking identity and administrator authority from verified Access membership before calling it. Legacy persistent demo chat routes remain available only until the new path is accepted and cleaned up.
 
 ## Technology Stack
 
@@ -74,7 +74,7 @@ Generated or downloaded directories such as `node_modules/`, `dist/`, and `.wran
 | `GET`  | `/blog/:slug`                             | Serve a published dynamic article as its full page, or fall through to the SPA for a standard article |
 | `GET`  | `/api/blog-runtime/:slug`                 | Legacy embedded runtime for published dynamic articles                                                |
 | `POST` | `/api/chat`                               | Stateless anonymous portfolio answer                                                                  |
-| `POST` | `/api/handoff`                            | Consent-based creation of a durable visitor workspace                                                 |
+| `POST` | `/api/handoff`                            | Store a bounded transcript and email a short-lived Agent Orchestrator invitation                       |
 | `GET`  | `/api/calendar/slots`                     | List open consultation times                                                                          |
 | `POST` | `/api/calendar/bookings`                  | Reserve a time using verified details from an active persistent workspace                             |
 | `GET`  | `/api/calendar/bookings/:id/calendar.ics` | Download the confirmed event with its 24-hour reminder                                                |
@@ -135,7 +135,7 @@ npm run deploy
 
 - Cloudflare Access must protect both `/admin*` and `/api/admin/*`; hiding admin links is not authorization.
 - Anonymous chat uses a fresh Pi `MemoryStorage` per request; the harness is closed after the answer, while bounded conversation content still reaches Workers AI through AI Gateway.
-- `/chat/:workspaceId` is an opaque capability URL. Anyone holding it can access that visitor workspace.
+- New persistent handoffs never use `/chat/:workspaceId` as authority. They require the emailed token, the matching verified Access email, Catalog membership, and a Portfolio Kind Workspace; the legacy capability route remains pending cleanup.
 - Persistent storage begins only after explicit consent and contact validation.
 - Consultation booking requires an active persistent workspace; the booking route reads name, email, and topic from D1 rather than accepting browser-supplied identity fields.
 - Transactional email is invoked only by fixed handoff and booking behavior; agents do not receive a generic email tool.

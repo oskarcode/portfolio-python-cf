@@ -4,7 +4,7 @@ import app from "../src/app";
 import { OWNER_PROMPT, VISITOR_PROMPT } from "../src/agent/prompt";
 import { createSkillTools, type SkillHubCaller } from "../src/skills/tools";
 import { CONSULTATION_ONBOARDING_SKILL, CONSULTATION_ONBOARDING_SLUG } from "../src/skills/builtins";
-import { notifyOwnerOfBooking, notifyOwnerOfHandoff, sendBookingCancellation, sendBookingConfirmation, sendWorkspaceInvitation } from "../src/platform/email";
+import { notifyOwnerOfBooking, notifyOwnerOfHandoff, sendBookingCancellation, sendBookingConfirmation, sendOrchestratorChatInvitation, sendWorkspaceInvitation } from "../src/platform/email";
 import { bookingIcs } from "../src/calendar/ics";
 import { createOwnerTools } from "../src/agent/tools";
 import { createScheduleTools } from "../src/agent/scheduling";
@@ -15,6 +15,7 @@ import { createPortfolioModels, messageText, PORTFOLIO_MODEL, PORTFOLIO_MODEL_PR
 import { renderDynamicBlog } from "../src/platform/dynamic-blog-runtime";
 import { consultationProfileForWorkspace } from "../src/features/consultations/service";
 import { createWebTools } from "../src/platform/web-tools";
+import { boundedInvitationTranscript } from "../src/data/orchestrator-invitations";
 
 describe("API boundaries", () => {
   it("protects admin APIs when Cloudflare Access identity is absent", async () => {
@@ -244,6 +245,36 @@ describe("admin workspace catalog", () => {
   });
 });
 
+describe("orchestrator invitation handoff", () => {
+  it("bounds the anonymous transcript before durable transfer", () => {
+    const transcript = Array.from({ length: 50 }, (_, index) => ({
+      role: index % 2 === 0 ? ("user" as const) : ("assistant" as const),
+      content: `message-${index}-` + "x".repeat(5_000),
+    }));
+    const bounded = boundedInvitationTranscript(transcript);
+    expect(bounded).toHaveLength(8);
+    expect(bounded[0]?.content.startsWith("message-10-")).toBe(true);
+    expect(bounded.reduce((total, message) => total + message.content.length, 0)).toBeLessThanOrEqual(32_000);
+    expect(bounded.every((message) => message.content.length <= 4_000)).toBe(true);
+  });
+
+  it("emails the Access-protected claim link instead of a bearer workspace URL", async () => {
+    let sent: Parameters<SendEmail["send"]>[0] | undefined;
+    const env: Pick<Env, "NOTIFICATION_EMAIL"> = {
+      NOTIFICATION_EMAIL: { send: async (message) => { sent = message; return { messageId: "test" }; } },
+    };
+    await sendOrchestratorChatInvitation(env, {
+      email: "guest@example.com",
+      name: "Guest",
+      invitationUrl: "https://portfolio-agent.oskarcode.com/invitations/secure-token",
+    });
+    expect(sent?.to).toBe("guest@example.com");
+    expect(sent?.text).toContain("/invitations/secure-token");
+    expect(sent?.text).toContain("verify the same email address");
+    expect(sent?.text).not.toContain("/chat/");
+  });
+});
+
 describe("transactional notifications", () => {
   it("sends a bounded owner alert for a consented handoff", async () => {
     let sent: Parameters<SendEmail["send"]>[0] | undefined;
@@ -263,7 +294,8 @@ describe("transactional notifications", () => {
     expect(sent?.subject).toBe("New persistent portfolio chat from Visitor <script>");
     expect(sent?.to).toBe("oskarmansanqu@icloud.com");
     expect(sent?.html).toContain("Visitor &lt;script&gt;");
-    expect(sent?.text).toContain("/admin?workspace=private-id");
+    expect(sent?.text).toContain("https://portfolio.example.com/admin");
+    expect(sent?.text).toContain("after the visitor verifies");
   });
 
   it("sends an invited guest the private workspace URL and usage guidance", async () => {

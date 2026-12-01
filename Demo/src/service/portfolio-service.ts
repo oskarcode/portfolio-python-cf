@@ -7,6 +7,10 @@ import {
   rescheduleSlot,
 } from "../data/calendar";
 import {
+  claimOrchestratorInvitation,
+  completeOrchestratorInvitation,
+} from "../data/orchestrator-invitations";
+import {
   cancelConsultation,
   sendConsultationBookingNotifications,
 } from "../features/consultations/service";
@@ -14,6 +18,7 @@ import type {
   PortfolioBookingInput,
   PortfolioBookingReceipt,
   PortfolioCalendarAction,
+  PortfolioInvitationClaim,
   PortfolioCalendarResult,
   PortfolioSearchInput,
   PortfolioSearchResult,
@@ -59,6 +64,30 @@ const calendarAction = (value: PortfolioCalendarAction): PortfolioCalendarAction
 
 /** Internal named entrypoint used only through the Agent Orchestrator service binding. */
 export class PortfolioService extends WorkerEntrypoint<Env> {
+  async claimPersistentChatInvitation(input: {
+    token: string;
+    email: string;
+  }): Promise<PortfolioInvitationClaim> {
+    const invitation = await claimOrchestratorInvitation(
+      this.env.DB,
+      requiredText(input?.token, "token", 100),
+      requiredText(input?.email, "email", 254),
+    );
+    return { ...invitation, status: invitation.status === "completed" ? "completed" : "claiming" };
+  }
+
+  async completePersistentChatInvitation(input: {
+    token: string;
+    email: string;
+    workspaceId: string;
+  }): Promise<void> {
+    await completeOrchestratorInvitation(this.env.DB, {
+      token: requiredText(input?.token, "token", 100),
+      email: requiredText(input?.email, "email", 254),
+      workspaceId: requiredText(input?.workspaceId, "workspaceId", 160),
+    });
+  }
+
   searchPortfolio(input: PortfolioSearchInput): Promise<PortfolioSearchResult[]> {
     return searchPublishedPortfolio(this.env.DB, input);
   }

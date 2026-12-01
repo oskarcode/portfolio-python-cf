@@ -26,7 +26,7 @@ export const api = {
   calendarSlots: () => request<{ slots: CalendarSlot[] }>("/api/calendar/slots"),
   bookCalendarSlot: (input: { slotId: string; workspaceId: string }) => request<{ booking: CalendarBooking; calendarUrl: string; meetingUrl: string }>("/api/calendar/bookings", { method: "POST", body: JSON.stringify(input) }),
   handoff: (input: { name: string; email: string; company: string; intent: string; transcript: ChatMessage[]; consent: boolean }) =>
-    request<{ workspaceId: string; leadId: string; answer: string }>("/api/handoff", { method: "POST", body: JSON.stringify(input) }),
+    request<{ invitationId: string; email: string; message: string }>("/api/handoff", { method: "POST", body: JSON.stringify(input) }),
   workspaceMessage: (id: string, message: string, recipient: "owner" | "agent") =>
     request<{ delivered: boolean; recipient: "owner" | "agent"; answer?: string }>(`/api/workspaces/${id}/messages`, {
       method: "POST", body: JSON.stringify({ message, recipient, requestId: crypto.randomUUID() }),
