@@ -118,14 +118,14 @@ describe("API boundaries", () => {
     expect(rejected.status).toBe(405);
   });
 
-  it("requires a persistent workspace before a consultation can be booked", async () => {
+  it("requires either a workspace or contact details before a consultation can be booked", async () => {
     const response = await app.request("https://portfolio.example.com/api/calendar/bookings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ slotId: "slot-1" }),
     }, {} as Env);
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "A persistent workspace and consultation time are required" });
+    expect(await response.json()).toEqual({ error: "Contact details (name, email, topic) and a consultation time are required" });
   });
 
   it("returns a JSON 404 for unknown API routes", async () => {
@@ -446,5 +446,182 @@ describe("agent controls", () => {
     expect(ownerTools).toContain("content_run_skill_command");
     expect(ownerTools).toContain("save_skill");
     expect(ownerTools).toContain("write_skill_file");
+  });
+
+  it("serves /robots.txt, /sitemap.xml, /llms.txt, and Markdown blog negotiation for AI agents", async () => {
+    const sections = [
+      {
+        id: "sec-home",
+        type: "hero",
+        title: "Oskar Ablimit — Senior Customer Engineer",
+        slug: "home",
+        summary: "Cloudflare & AI systems",
+        content_json: JSON.stringify({ headline: "Building durable agents on Cloudflare" }),
+        sort_order: 1,
+        status: "published",
+        updated_at: "2026-12-10T00:00:00.000Z",
+      },
+    ];
+    const posts = [
+      {
+        id: "post-1",
+        slug: "cloudflare-durable-objects",
+        title: "Cloudflare Durable Objects",
+        excerpt: "Deep dive on DO + Pi Durable",
+        content_markdown: "## Architecture\nDurable Objects keep state close to compute.",
+        cover_image_url: null,
+        tags_json: JSON.stringify(["cloudflare", "agents"]),
+        status: "published",
+        source: "native",
+        source_url: null,
+        published_at: "2026-12-11T00:00:00.000Z",
+        updated_at: "2026-12-12T00:00:00.000Z",
+        render_mode: "article",
+      },
+    ];
+    const db = {
+      prepare: (sql: string) => ({
+        all: async () => ({ results: sql.includes("site_sections") ? sections : posts }),
+        bind: () => ({
+          first: async () => (sql.includes("blog_posts") ? posts[0] : null),
+        }),
+      }),
+    } as unknown as D1Database;
+    const env = { DB: db, PUBLIC_URL: "https://oskarcode.com" } as unknown as Env;
+
+    const robots = await app.request("https://oskarcode.com/robots.txt", {}, env);
+    expect(robots.status).toBe(200);
+    const robotsText = await robots.text();
+    expect(robotsText).toContain("Sitemap: https://oskarcode.com/sitemap.xml");
+    expect(robotsText).toContain("Disallow: /api/mcp-admin");
+
+    const sitemap = await app.request("https://oskarcode.com/sitemap.xml", {}, env);
+    expect(sitemap.status).toBe(200);
+    expect(sitemap.headers.get("Content-Type")).toContain("application/xml");
+    const sitemapXml = await sitemap.text();
+    expect(sitemapXml).toContain("<loc>https://oskarcode.com/</loc>");
+    expect(sitemapXml).toContain("<loc>https://oskarcode.com/llms.txt</loc>");
+    expect(sitemapXml).toContain("<loc>https://oskarcode.com/blog/cloudflare-durable-objects</loc>");
+    expect(sitemapXml).toContain("<lastmod>2026-12-12T00:00:00.000Z</lastmod>");
+
+    const llms = await app.request("https://oskarcode.com/llms.txt", {}, env);
+    expect(llms.status).toBe(200);
+    expect(llms.headers.get("Content-Type")).toContain("text/markdown");
+    const llmsText = await llms.text();
+    expect(llmsText).toContain("https://oskarcode.com/.well-known/search?q={query}");
+    expect(llmsText).toContain("Oskar Ablimit — Senior Customer Engineer");
+    expect(llmsText).toContain("https://oskarcode.com/blog/cloudflare-durable-objects");
+    expect(llmsText).toContain("Key sections: Architecture");
+
+    const mdArticle = await app.request(
+      "https://oskarcode.com/blog/cloudflare-durable-objects",
+      { headers: { Accept: "text/markdown, text/html;q=0.9" } },
+      env,
+    );
+    expect(mdArticle.status).toBe(200);
+    expect(mdArticle.headers.get("Content-Type")).toContain("text/markdown");
+    const mdText = await mdArticle.text();
+    expect(mdText).toContain("Durable Objects keep state close to compute.");
+  });
+
+  it("fails closed on /api/mcp-admin and serves CMS tools for Bearer and Cloudflare Access Service Token", async () => {
+    const db = {
+      prepare: (sql: string) => ({
+        all: async () => ({
+          results: sql.includes("site_sections")
+            ? [
+                {
+                  id: "sec-home",
+                  type: "hero",
+                  title: "Home",
+                  slug: "home",
+                  summary: "Intro",
+                  content_json: "{}",
+                  sort_order: 1,
+                  status: "published",
+                  updated_at: "2026-12-10T00:00:00.000Z",
+                },
+              ]
+            : [],
+        }),
+      }),
+    } as unknown as D1Database;
+
+    const mcpPayload = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/list",
+      params: {},
+    });
+    const mcpHeaders = {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    };
+
+    // Unconfigured secret fails closed with 503.
+    const unconfigured = await app.request(
+      "https://oskarcode.com/api/mcp-admin",
+      { method: "POST", headers: mcpHeaders, body: mcpPayload },
+      { DB: db } as unknown as Env,
+    );
+    expect(unconfigured.status).toBe(503);
+
+    // Wrong credentials fail closed with 401.
+    const env = {
+      DB: db,
+      PUBLIC_URL: "https://oskarcode.com",
+      PORTFOLIO_ADMIN_MCP_TOKEN: "top-secret-token",
+      PORTFOLIO_MCP_ACCESS_CLIENT_ID: "cf-id.access",
+      PORTFOLIO_MCP_ACCESS_CLIENT_SECRET: "cf-secret",
+    } as unknown as Env;
+    const unauthorized = await app.request(
+      "https://oskarcode.com/api/mcp-admin",
+      { method: "POST", headers: { ...mcpHeaders, Authorization: "Bearer wrong" }, body: mcpPayload },
+      env,
+    );
+    expect(unauthorized.status).toBe(401);
+
+    // Bearer token succeeds and exposes full CMS tool catalog.
+    const bearerRes = await app.request(
+      "https://oskarcode.com/api/mcp-admin",
+      {
+        method: "POST",
+        headers: { ...mcpHeaders, Authorization: "Bearer top-secret-token" },
+        body: mcpPayload,
+      },
+      env,
+    );
+    expect(bearerRes.status).toBe(200);
+    const bearerText = await bearerRes.text();
+    expect(bearerText).toContain("admin_list_content");
+    expect(bearerText).toContain("admin_save_section");
+    expect(bearerText).toContain("admin_save_blog_post");
+    expect(bearerText).toContain("admin_save_dynamic_blog");
+    expect(bearerText).toContain("admin_publish_dynamic_blog");
+    expect(bearerText).toContain("admin_get_dynamic_blog_source");
+
+    // Cloudflare Access Service Token headers (Cloudflare One MCP Portal) also succeed and run a tool call.
+    const callRes = await app.request(
+      "https://oskarcode.com/api/mcp-admin",
+      {
+        method: "POST",
+        headers: {
+          ...mcpHeaders,
+          "CF-Access-Client-Id": "cf-id.access",
+          "CF-Access-Client-Secret": "cf-secret",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: { name: "admin_list_content", arguments: {} },
+        }),
+      },
+      env,
+    );
+    expect(callRes.status).toBe(200);
+    const callText = await callRes.text();
+    expect(callText).toContain("sec-home");
+    expect(callText).toContain("https://oskarcode.com");
   });
 });

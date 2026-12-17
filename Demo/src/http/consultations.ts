@@ -27,18 +27,55 @@ export function registerConsultationsRoutes(app: Hono<{ Bindings: Env }>) {
   });
 
   app.post("/api/calendar/bookings", async (c) => {
-    const input = await c.req.json<{ slotId?: string; workspaceId?: string }>();
-    if (!input.slotId || !input.workspaceId) return c.json({ error: "A persistent workspace and consultation time are required" }, 400);
-    const [lead, managed, guest] = await Promise.all([workspaceRecord(c.env.DB, input.workspaceId), managedWorkspace(c.env.DB, input.workspaceId), workspaceGuest(c.env.DB, input.workspaceId)]);
-    const profile = lead ? { name: lead.name, email: lead.email, topic: lead.intent } : managed && guest ? { name: guest.name, email: guest.email, topic: managed.purpose } : null;
-    if (!profile) return c.json({ error: "Workspace not found" }, 404);
+    const input = await c.req.json<{
+      slotId?: string;
+      workspaceId?: string;
+      name?: string;
+      email?: string;
+      topic?: string;
+    }>();
+    if (!input.slotId) {
+      return c.json({ error: "A consultation time slot is required" }, 400);
+    }
+    let profile: { name: string; email: string; topic: string } | null = null;
+    if (input.workspaceId) {
+      const [lead, managed, guest] = await Promise.all([
+        workspaceRecord(c.env.DB, input.workspaceId),
+        managedWorkspace(c.env.DB, input.workspaceId),
+        workspaceGuest(c.env.DB, input.workspaceId),
+      ]);
+      profile = lead
+        ? { name: lead.name, email: lead.email, topic: lead.intent }
+        : managed && guest
+          ? { name: guest.name, email: guest.email, topic: managed.purpose }
+          : null;
+      if (!profile) return c.json({ error: "Workspace not found" }, 404);
+    } else if (
+      input.name?.trim() &&
+      input.email?.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/) &&
+      input.topic?.trim()
+    ) {
+      profile = {
+        name: input.name.trim(),
+        email: input.email.trim(),
+        topic: input.topic.trim(),
+      };
+    } else {
+      return c.json({ error: "Contact details (name, email, topic) and a consultation time are required" }, 400);
+    }
     try {
-      const value = await createConsultationBooking(c.env.DB, { slotId: input.slotId, workspaceId: input.workspaceId, ...profile });
-      const calendarUrl = `/api/calendar/bookings/${value.id}/calendar.ics`;
-      const confirmation = bookingConfirmationMessage(value, c.env.MEETING_URL);
-      await c.env.PORTFOLIO_SESSION.getByName(input.workspaceId).recordAgentMessage(confirmation).catch((error: unknown) => {
-        console.error(JSON.stringify({ event: "booking_transcript_write_failed", bookingId: value.id, workspaceId: input.workspaceId, error: error instanceof Error ? error.message : String(error) }));
+      const value = await createConsultationBooking(c.env.DB, {
+        slotId: input.slotId,
+        workspaceId: input.workspaceId,
+        ...profile,
       });
+      const calendarUrl = `/api/calendar/bookings/${value.id}/calendar.ics`;
+      if (input.workspaceId) {
+        const confirmation = bookingConfirmationMessage(value, c.env.MEETING_URL);
+        await c.env.PORTFOLIO_SESSION.getByName(input.workspaceId).recordAgentMessage(confirmation).catch((error: unknown) => {
+          console.error(JSON.stringify({ event: "booking_transcript_write_failed", bookingId: value.id, workspaceId: input.workspaceId, error: error instanceof Error ? error.message : String(error) }));
+        });
+      }
       c.executionCtx.waitUntil(sendConsultationBookingNotifications(c.env, value, new URL(c.req.url).origin).then(() => undefined));
       return c.json({ booking: value, calendarUrl, meetingUrl: c.env.MEETING_URL }, 201);
     } catch (error) {

@@ -10,6 +10,7 @@ import { registerChatRoutes } from "./http/chat";
 import { registerConsultationsRoutes } from "./http/consultations";
 import { registerPublicContentRoutes } from "./http/public-content";
 import { registerWorkspacesRoutes } from "./http/workspaces";
+import { registerAdminMcpRoutes } from "./mcp/admin-mcp";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -26,6 +27,7 @@ registerPublicContentRoutes(app);
 registerChatRoutes(app);
 registerConsultationsRoutes(app);
 registerWorkspacesRoutes(app);
+registerAdminMcpRoutes(app);
 
 app.use("/api/admin/*", requireAdmin);
 registerAdminContentRoutes(app);
