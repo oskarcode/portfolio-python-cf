@@ -9,8 +9,7 @@
     { "binding": "SKILL_LOADER" }
   ],
   "services": [
-    { "binding": "LEARNING_BLOG_DRAFT", "service": "iphone-ai-flue-agent", "entrypoint": "BlogDraftReader" },
-    { "binding": "AGENT_ORCHESTRATOR_INTAKE", "service": "pi-durable-family-agent", "entrypoint": "WorkspaceIntakeEntrypoint" }
+    { "binding": "LEARNING_BLOG_DRAFT", "service": "iphone-ai-flue-agent", "entrypoint": "BlogDraftReader" }
   ],
   "observability": {
     "enabled": true,
@@ -33,8 +32,7 @@
   "vars": {
     "AI_GATEWAY_ID": "portfolio-chat",
     "PUBLIC_URL": "https://oskarcode.com",
-    "MEETING_URL": "https://meet.google.com/fwx-veob-dom",
-    "CONSULTING_INBOX_WORKSPACE_ID": "a0f49c53-2ccf-4d5e-9c42-fa842ef772f0"
+    "MEETING_URL": "https://meet.google.com/fwx-veob-dom"
   },
   "d1_databases": [
     {

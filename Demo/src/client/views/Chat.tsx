@@ -463,63 +463,83 @@ export function Chat() {
 
       {contactOpen && (
         <div className="modal-backdrop">
-          <form className="handoff-modal" onSubmit={submitInquiryForm}>
-            <button type="button" className="modal-close" onClick={() => setContactOpen(false)}>
-              ×
-            </button>
-            <span className="eyebrow">
-              {contactPurpose === "booking" ? "BOOK A SESSION" : "CONTACT OSKAR"}
-            </span>
-            <h2>
-              {contactPurpose === "booking"
-                ? "Share your details to view open times"
-                : "Send an inquiry to Oskar"}
-            </h2>
-            <p>
-              {contactPurpose === "booking"
-                ? "Your details go directly to Oskar’s consulting inbox and will be used to confirm your Google Meet booking and calendar reminder."
-                : "Your message and recent chat context will be delivered directly to Oskar’s private consulting inbox so he can follow up by email."}
-            </p>
-            <label>
-              Name
-              <input
-                required
-                value={contact.name}
-                onChange={(e) => setContact({ ...contact, name: e.target.value })}
+          {contactPurpose === "inquiry" ? (
+            <div className="handoff-modal handoff-modal--gadget">
+              <button
+                type="button"
+                className="modal-close"
+                aria-label="Close contact form"
+                onClick={() => setContactOpen(false)}
+              >
+                ×
+              </button>
+              <iframe
+                className="handoff-modal-iframe"
+                src="https://app.oskarcode.com/g/consulting-intake?embed=1"
+                title="Consulting Intake Form"
               />
-            </label>
-            <label>
-              Email
-              <input
-                required
-                type="email"
-                value={contact.email}
-                onChange={(e) => setContact({ ...contact, email: e.target.value })}
-              />
-            </label>
-            <label>
-              Company <small>optional</small>
-              <input
-                value={contact.company}
-                onChange={(e) => setContact({ ...contact, company: e.target.value })}
-              />
-            </label>
-            <label>
-              What would you like help with?
-              <textarea
-                required
-                value={contact.intent}
-                onChange={(e) => setContact({ ...contact, intent: e.target.value })}
-              />
-            </label>
-            <label className="consent">
-              <input required type="checkbox" /> I consent to share my contact details and chat
-              context with Oskar.
-            </label>
-            <button className="button primary" disabled={busy}>
-              {contactPurpose === "booking" ? "Continue to availability" : "Send inquiry to Oskar"}
-            </button>
-          </form>
+              <div className="handoff-modal-footer">
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => setContactPurpose("booking")}
+                >
+                  Want to book a Google Meet slot instead?
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form className="handoff-modal" onSubmit={submitInquiryForm}>
+              <button type="button" className="modal-close" onClick={() => setContactOpen(false)}>
+                ×
+              </button>
+              <span className="eyebrow">BOOK A SESSION</span>
+              <h2>Share your details to view open times</h2>
+              <p>
+                Your details will be used to confirm your Google Meet booking and send your
+                calendar invite.
+              </p>
+              <label>
+                Name
+                <input
+                  required
+                  value={contact.name}
+                  onChange={(e) => setContact({ ...contact, name: e.target.value })}
+                />
+              </label>
+              <label>
+                Email
+                <input
+                  required
+                  type="email"
+                  value={contact.email}
+                  onChange={(e) => setContact({ ...contact, email: e.target.value })}
+                />
+              </label>
+              <label>
+                Company <small>optional</small>
+                <input
+                  value={contact.company}
+                  onChange={(e) => setContact({ ...contact, company: e.target.value })}
+                />
+              </label>
+              <label>
+                What would you like help with?
+                <textarea
+                  required
+                  value={contact.intent}
+                  onChange={(e) => setContact({ ...contact, intent: e.target.value })}
+                />
+              </label>
+              <label className="consent">
+                <input required type="checkbox" /> I consent to share my contact details and chat
+                context with Oskar.
+              </label>
+              <button className="button primary" disabled={busy}>
+                Continue to availability
+              </button>
+            </form>
+          )}
         </div>
       )}
     </div>
