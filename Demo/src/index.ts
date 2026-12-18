@@ -1,5 +1,7 @@
-// Application ownership: Worker exports that connect Wrangler bindings to application classes.
-export { WorkspaceServiceProxy } from "@cloudflare/computer";
-export { PortfolioSession } from "./agent/session";
-export { SkillHub } from "./skills/hub";
+// Application ownership: Worker entrypoint plus minimal stub DO exports preserving existing Cloudflare DO bindings without destructive migration.
+import { DurableObject } from "cloudflare:workers";
+
+export class PortfolioSession extends DurableObject {}
+export class SkillHub extends DurableObject {}
+
 export { default } from "./app";
